@@ -1,8 +1,190 @@
-function App() {
+import { useState, type ReactNode } from 'react'
+import './App.css'
+
+const navItems = [
+  { label: 'Projects', icon: 'grid', count: 12 },
+  { label: 'Favorites', icon: 'star', count: 4 },
+  { label: 'Shared', icon: 'users', count: 3 },
+  { label: 'Trash', icon: 'trash', count: 2 },
+]
+
+const notes = [
+  {
+    title: 'Battery Monitor System',
+    body: 'Monitor battery modules, serial traffic, Modbus RTU frames, and live system status.',
+    category: 'Hardware',
+    date: 'Today',
+    links: [
+      { label: 'GitHub', url: 'https://github.com/dcntapp/Battery-Monitor-System' },
+      { label: 'Live app', url: 'https://dcntapp.github.io/Battery-Monitor-System/' },
+    ],
+  },
+  {
+    title: 'Part Name Generator Tool',
+    body: 'Generate consistent part names and speed up standardized naming across engineering projects.',
+    category: 'Engineering',
+    date: 'Today',
+    links: [
+      { label: 'GitHub', url: 'https://github.com/dcntapp/Part-Name-Generator-Tool' },
+      { label: 'Live app', url: 'https://dcntapp.github.io/Part-Name-Generator-Tool/generator' },
+    ],
+  },
+  {
+    title: 'Catalog',
+    body: 'Browse and explore the application catalog.',
+    category: 'Catalog',
+    date: 'Today',
+    links: [
+      { label: 'Live app', url: 'https://dcntapp.github.io/catelog/' },
+    ],
+  },
+]
+
+function Icon({ name }: { name: string }) {
+  const paths: Record<string, ReactNode> = {
+    grid: <><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></>,
+    star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>,
+    users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></>,
+    trash: <><path d="M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 11v5M14 11v5"/></>,
+    search: <><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></>,
+    plus: <><path d="M12 5v14M5 12h14"/></>,
+    menu: <><path d="M4 6h16M4 12h16M4 18h16"/></>,
+    chevron: <path d="m9 18 6-6-6-6"/>,
+    refresh: <><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/></>,
+  }
+
   return (
-    <main className="min-h-screen grid place-items-center">
-      <h1 className="text-3xl font-bold">Hello, world!</h1>
-    </main>
+    <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[name]}
+    </svg>
+  )
+}
+
+function App() {
+  const [activeNav, setActiveNav] = useState('Projects')
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [search, setSearch] = useState('')
+
+  const refreshApp = async () => {
+    if ('caches' in window) {
+      const cacheNames = await caches.keys()
+      await Promise.all(cacheNames.map((cacheName) => caches.delete(cacheName)))
+    }
+
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations()
+      await Promise.all(registrations.map((registration) => registration.unregister()))
+    }
+
+    window.location.reload()
+  }
+
+  const visibleNotes = notes.filter((note) =>
+    `${note.title} ${note.body} ${note.category}`.toLowerCase().includes(search.toLowerCase()),
+  )
+
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <div className="brand">
+          <button className="icon-button menu-button" type="button" onClick={() => setSidebarOpen(true)} aria-label="Open sidebar">
+            <Icon name="menu" />
+          </button>
+          <div className="brand-mark">N</div>
+          <span>Notely</span>
+        </div>
+
+        <label className="search-box">
+          <Icon name="search" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search projects" aria-label="Search projects" />
+          <kbd>⌘ K</kbd>
+        </label>
+
+      </header>
+
+      {sidebarOpen && <button className="sidebar-backdrop" type="button" aria-label="Close sidebar" onClick={() => setSidebarOpen(false)} />}
+
+      <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
+        <nav className="sidebar-nav" aria-label="Main navigation">
+          <p className="nav-heading">Workspace</p>
+          {navItems.map((item) => (
+            <button
+              className={`nav-item ${activeNav === item.label ? 'active' : ''}`}
+              type="button"
+              key={item.label}
+              onClick={() => {
+                setActiveNav(item.label)
+                setSidebarOpen(false)
+              }}
+            >
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
+              <span className="nav-count">{item.count}</span>
+            </button>
+          ))}
+
+          <p className="nav-heading collections-heading">Collections</p>
+          {['Product', 'Personal', 'Work'].map((collection) => (
+            <button className="nav-item collection-item" type="button" key={collection}>
+              <span className={`collection-dot dot-${collection.toLowerCase()}`} />
+              <span>{collection}</span>
+              <Icon name="chevron" />
+            </button>
+          ))}
+        </nav>
+      </aside>
+
+      <main className="main-content">
+        <div className="page-heading">
+          <div>
+            <p className="eyebrow">Workspace</p>
+            <h1>{activeNav}</h1>
+          </div>
+        </div>
+
+        {visibleNotes.length > 0 ? (
+          <section className="notes-grid" aria-label="Projects">
+            {visibleNotes.map((note) => (
+              <article className="note-card" key={note.title}>
+                <div className="note-card-top">
+                  <span className={`category category-${note.category.toLowerCase()}`}>{note.category}</span>
+                </div>
+                <h2>{note.title}</h2>
+                <p>{note.body}</p>
+                {'links' in note && note.links && (
+                  <div className="project-links">
+                    {note.links.map((link) => (
+                      <a href={link.url} target="_blank" rel="noreferrer" key={link.label}>
+                        {link.label}
+                        <span aria-hidden="true">↗</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </article>
+            ))}
+          </section>
+        ) : (
+          <div className="empty-state">
+            <Icon name="search" />
+            <h2>No projects found</h2>
+            <p>Try a different search term.</p>
+          </div>
+        )}
+      </main>
+
+      <footer className="app-footer">
+        <span>© 2026 Notely</span>
+        <div>
+          <a href="#help">Help</a>
+          <a href="#privacy">Privacy</a>
+          <button className="refresh-button" type="button" onClick={refreshApp}>
+            <Icon name="refresh" />
+            <span>Refresh</span>
+          </button>
+        </div>
+      </footer>
+    </div>
   )
 }
 
