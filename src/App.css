@@ -100,22 +100,23 @@ button { cursor: pointer; }
 
 .notes-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .note-card {
-  min-height: 190px; display: flex; flex-direction: column;
-  padding: 16px; border: 1px solid var(--line); border-radius: 12px;
-  background: #fff; box-shadow: 0 2px 10px rgba(39,48,40,.025);
+  min-height: 154px; display: flex; flex-direction: column;
+  padding: 20px; border: 1px solid var(--line); border-radius: 14px;
+  background: linear-gradient(145deg, #fff 0%, #fbfcf9 100%);
+  box-shadow: 0 3px 12px rgba(39,48,40,.04);
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
-.note-card:hover { transform: translateY(-3px); border-color: #dce2d8; box-shadow: 0 10px 24px rgba(39,48,40,.07); }
+.note-card:hover { transform: translateY(-4px); border-color: #ccd8c9; box-shadow: 0 14px 28px rgba(39,48,40,.09); }
 .note-card-top { display: flex; align-items: center; justify-content: space-between; }
-.category { border-radius: 99px; padding: 5px 9px; font-size: 11px; font-weight: 800; color: #53705a; background: #edf3ed; }
+.category { border-radius: 99px; padding: 6px 10px; font-size: 11px; font-weight: 800; letter-spacing: .02em; color: #53705a; background: #edf3ed; }
 .category-personal { color: #956d50; background: #f6eee7; }
 .category-work { color: #5d7289; background: #edf1f5; }
 .category-hardware { color: #7a6649; background: #f3eee4; }
 .category-engineering { color: #5d7289; background: #edf1f5; }
 .category-catalog { color: #765d79; background: #f3edf4; }
-.note-card h2 { margin: 16px 0 6px; font-family: "Ubuntu", sans-serif; font-size: 18px; font-weight: 700; }
-.note-card > p { margin: 0; color: #7c8178; font-size: 13px; line-height: 1.5; }
-.project-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.category-portfolio { color: #4f7566; background: #edf5f0; }
+.note-card h2 { margin: 18px 0 12px; font-family: "Ubuntu", sans-serif; font-size: 19px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; }
+.project-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 8px; }
 .project-links a {
   display: inline-flex; align-items: center; gap: 6px;
   height: 32px; padding: 0 10px;

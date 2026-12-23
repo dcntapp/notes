@@ -2,16 +2,23 @@ import { useState, type ReactNode } from 'react'
 import './App.css'
 
 const navItems = [
-  { label: 'Projects', icon: 'grid', count: 12 },
-  { label: 'Favorites', icon: 'star', count: 4 },
+  { label: 'Projects', icon: 'grid', count: 5 },
+  { label: 'Favorites', icon: 'star', count: 5 },
   { label: 'Shared', icon: 'users', count: 3 },
   { label: 'Trash', icon: 'trash', count: 2 },
 ]
 
 const notes = [
   {
+    title: 'Battery Tracking System',
+    category: 'Hardware',
+    date: 'Today',
+    links: [
+      { label: 'GitHub', url: 'https://github.com/dcntapp/Battery-Tracking-System' },
+    ],
+  },
+  {
     title: 'Battery Monitor System',
-    body: 'Monitor battery modules, serial traffic, Modbus RTU frames, and live system status.',
     category: 'Hardware',
     date: 'Today',
     links: [
@@ -21,7 +28,6 @@ const notes = [
   },
   {
     title: 'Part Name Generator Tool',
-    body: 'Generate consistent part names and speed up standardized naming across engineering projects.',
     category: 'Engineering',
     date: 'Today',
     links: [
@@ -31,11 +37,20 @@ const notes = [
   },
   {
     title: 'Catalog',
-    body: 'Browse and explore the application catalog.',
     category: 'Catalog',
     date: 'Today',
     links: [
+      { label: 'GitHub', url: 'https://github.com/dcntapp/catelog' },
       { label: 'Live app', url: 'https://dcntapp.github.io/catelog/' },
+    ],
+  },
+  {
+    title: 'Notes',
+    category: 'Portfolio',
+    date: 'Today',
+    links: [
+      { label: 'GitHub', url: 'https://github.com/dcntapp/notes' },
+      { label: 'Live app', url: 'https://dcntapp.github.io/notes/' },
     ],
   },
 ]
@@ -80,7 +95,7 @@ function App() {
   }
 
   const visibleNotes = notes.filter((note) =>
-    `${note.title} ${note.body} ${note.category}`.toLowerCase().includes(search.toLowerCase()),
+    `${note.title} ${note.category}`.toLowerCase().includes(search.toLowerCase()),
   )
 
   return (
@@ -150,7 +165,6 @@ function App() {
                   <span className={`category category-${note.category.toLowerCase()}`}>{note.category}</span>
                 </div>
                 <h2>{note.title}</h2>
-                <p>{note.body}</p>
                 {'links' in note && note.links && (
                   <div className="project-links">
                     {note.links.map((link) => (
