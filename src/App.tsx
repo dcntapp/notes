@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import './App.css'
 
 const navItems = [
-  { label: 'Projects', icon: 'grid', count: 5 },
+  { label: 'Projects', icon: 'grid', count: 6 },
   { label: 'Favorites', icon: 'star', count: 5 },
   { label: 'Shared', icon: 'users', count: 3 },
   { label: 'Trash', icon: 'trash', count: 2 },
@@ -25,6 +25,15 @@ const notes = [
     links: [
       { label: 'GitHub', url: 'https://github.com/dcntapp/Battery-Monitor-System' },
       { label: 'Live app', url: 'https://dcntapp.github.io/Battery-Monitor-System/' },
+    ],
+  },
+  {
+    title: 'Battery BIN Generator',
+    category: 'Engineering',
+    date: 'Today',
+    links: [
+      { label: 'GitHub', url: 'https://github.com/dcntapp/Inventory-Number-Generator' },
+      { label: 'Live app', url: 'https://dcntapp.github.io/Inventory-Number-Generator/' },
     ],
   },
   {
