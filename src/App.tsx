@@ -15,6 +15,7 @@ const notes = [
     date: 'Today',
     links: [
       { label: 'GitHub', url: 'https://github.com/dcntapp/Battery-Tracking-System' },
+      { label: 'Live app', url: 'https://dcnt-cell-tracking.web.app/' },
     ],
   },
   {
@@ -79,8 +80,13 @@ function App() {
   const [activeNav, setActiveNav] = useState('Projects')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [search, setSearch] = useState('')
+  const [refreshing, setRefreshing] = useState(false)
 
   const refreshApp = async () => {
+    if (refreshing) return
+    setRefreshing(true)
+    await new Promise((resolve) => window.setTimeout(resolve, 1000))
+
     if ('caches' in window) {
       const cacheNames = await caches.keys()
       await Promise.all(cacheNames.map((cacheName) => caches.delete(cacheName)))
@@ -100,6 +106,12 @@ function App() {
 
   return (
     <div className="app-shell">
+      {refreshing && (
+        <div className="refresh-overlay" role="status" aria-live="polite" aria-label="Refreshing app">
+          <span className="refresh-spinner" aria-hidden="true" />
+          <span>Refreshing…</span>
+        </div>
+      )}
       <header className="app-header">
         <div className="brand">
           <button className="icon-button menu-button" type="button" onClick={() => setSidebarOpen(true)} aria-label="Open sidebar">
