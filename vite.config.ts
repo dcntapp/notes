@@ -1,9 +1,9 @@
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
-import { defineConfig } from 'vite'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
-// https://vite.dev/config/
 export default defineConfig({
-  base: '/notes/',
+  // Served from the root. Set BASE_PATH to host the site under a subpath.
+  base: process.env.BASE_PATH || "/",
   plugins: [react(), tailwindcss()],
-})
+});
