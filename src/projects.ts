@@ -1,4 +1,4 @@
-import { addDoc, collection, getDocs, type DocumentData } from 'firebase/firestore/lite'
+import { addDoc, collection, doc, getDoc, getDocs, type DocumentData } from 'firebase/firestore/lite'
 import { db } from './firebase'
 
 export type Project = {
@@ -94,6 +94,10 @@ export async function loadProjects(): Promise<Project[]> {
     .map((doc) => ({ order: Number(doc.data().order ?? Infinity), project: toProject(doc.id, doc.data()) }))
     .sort((a, b) => (a.order === b.order ? 0 : a.order - b.order))
     .flatMap(({ project }) => project ?? [])
+}
+
+export async function isAdmin(uid: string): Promise<boolean> {
+  return (await getDoc(doc(db, 'admins', uid))).exists()
 }
 
 export async function addProject(project: Omit<Project, 'id'>): Promise<void> {

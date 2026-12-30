@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
+import AddProjectDialog from './AddProjectDialog'
+import { auth } from './auth'
+import LoginPage from './LoginPage'
 import { defaultProjects, loadProjects, type Project } from './projects'
 import './App.css'
-
-// Loaded on demand so visitors who only browse do not download Firebase Auth.
-const AddProjectDialog = lazy(() => import('./AddProjectDialog'))
 
 const navItems = [
   { label: 'Projects', icon: 'grid', count: null },
@@ -39,6 +40,25 @@ function App() {
   const [refreshing, setRefreshing] = useState(false)
   const [notes, setNotes] = useState<Project[] | null>(null)
   const [adding, setAdding] = useState(false)
+  // undefined while Firebase restores a saved session
+  const [user, setUser] = useState<User | null | undefined>(undefined)
+  const [hash, setHash] = useState(window.location.hash)
+
+  useEffect(() => {
+    const updateHash = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', updateHash)
+    const stopAuth = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser)
+      if (nextUser && window.location.hash === '#login') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search)
+        updateHash()
+      }
+    })
+    return () => {
+      window.removeEventListener('hashchange', updateHash)
+      stopAuth()
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -73,6 +93,11 @@ function App() {
     window.location.reload()
   }
 
+  const openLogin = (thenAdd: boolean) => {
+    setAdding(thenAdd)
+    window.location.hash = 'login'
+  }
+
   const showAddedProject = () => {
     setAdding(false)
     setSearch('')
@@ -84,6 +109,17 @@ function App() {
   const visibleNotes = (notes ?? []).filter((note) =>
     `${note.title} ${note.category}`.toLowerCase().includes(search.toLowerCase()),
   )
+
+  if (hash === '#login' && user === null) {
+    return (
+      <LoginPage
+        onBack={() => {
+          setAdding(false)
+          window.location.hash = ''
+        }}
+      />
+    )
+  }
 
   return (
     <div className="app-shell">
@@ -108,6 +144,15 @@ function App() {
           <kbd>⌘ K</kbd>
         </label>
 
+        <div className="account">
+          {user && (
+            <>
+              <span className="account-email" title={user.email ?? ''}>{user.email}</span>
+              <button className="secondary-button" type="button" onClick={() => void signOut(auth)}>Sign out</button>
+            </>
+          )}
+          {user === null && <button className="secondary-button" type="button" onClick={() => openLogin(false)}>Sign in</button>}
+        </div>
       </header>
 
       {sidebarOpen && <button className="sidebar-backdrop" type="button" aria-label="Close sidebar" onClick={() => setSidebarOpen(false)} />}
@@ -148,7 +193,7 @@ function App() {
             <p className="eyebrow">Workspace</p>
             <h1>{activeNav}</h1>
           </div>
-          <button className="primary-button" type="button" onClick={() => setAdding(true)}>
+          <button className="primary-button" type="button" onClick={() => (user ? setAdding(true) : openLogin(true))}>
             <Icon name="plus" />
             <span>Add project</span>
           </button>
@@ -188,14 +233,13 @@ function App() {
         )}
       </main>
 
-      {adding && (
-        <Suspense fallback={null}>
-          <AddProjectDialog
-            categories={[...new Set((notes ?? []).map((note) => note.category))]}
-            onAdded={showAddedProject}
-            onClose={() => setAdding(false)}
-          />
-        </Suspense>
+      {adding && user && (
+        <AddProjectDialog
+          user={user}
+          categories={[...new Set((notes ?? []).map((note) => note.category))]}
+          onAdded={showAddedProject}
+          onClose={() => setAdding(false)}
+        />
       )}
 
       <footer className="app-footer">

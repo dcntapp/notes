@@ -17,6 +17,11 @@ service cloud.firestore {
         && data.order is int;
     }
 
+    // Lets the app tell signed-in users whether they have been approved.
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
     // The dashboard is public. Admins can add projects from the app; edits and
     // deletions are made in the Firebase console, which bypasses these rules.
     match /projects/{project} {

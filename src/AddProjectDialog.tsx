@@ -1,69 +1,44 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { FirebaseError } from 'firebase/app'
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth'
-import { auth } from './auth'
-import { addProject } from './projects'
+import type { User } from 'firebase/auth'
+import { errorMessage } from './errors'
+import { addProject, isAdmin } from './projects'
 
 type Props = {
+  user: User
   categories: string[]
   onAdded: () => void
   onClose: () => void
 }
 
-function errorMessage(error: unknown): string {
-  switch (error instanceof FirebaseError ? error.code : '') {
-    case 'auth/invalid-credential':
-    case 'auth/invalid-email':
-    case 'auth/user-not-found':
-    case 'auth/wrong-password':
-      return 'Wrong email or password.'
-    case 'auth/too-many-requests':
-      return 'Too many attempts. Wait a few minutes and try again.'
-    case 'auth/network-request-failed':
-    case 'unavailable':
-      return 'Could not connect. Check your internet connection and try again.'
-    case 'permission-denied':
-      return 'This account is not allowed to add projects.'
-    default:
-      return 'Something went wrong. Please try again.'
-  }
-}
-
-export default function AddProjectDialog({ categories, onAdded, onClose }: Props) {
+export default function AddProjectDialog({ user, categories, onAdded, onClose }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
-  // undefined while Firebase restores a saved session
-  const [user, setUser] = useState<User | null | undefined>(undefined)
+  const [access, setAccess] = useState<'checking' | 'allowed' | 'waiting' | 'failed'>('checking')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
     const dialog = dialogRef.current
     if (dialog && !dialog.open) dialog.showModal()
-    return onAuthStateChanged(auth, setUser)
-  }, [])
 
-  const run = async (action: () => Promise<unknown>) => {
-    if (busy) return
-    setBusy(true)
-    setError('')
-    try {
-      await action()
-    } catch (reason) {
-      console.error(reason)
-      setError(errorMessage(reason))
-    } finally {
-      setBusy(false)
+    let active = true
+    isAdmin(user.uid)
+      .then((admin) => {
+        if (active) setAccess(admin ? 'allowed' : 'waiting')
+      })
+      .catch((reason) => {
+        console.error(reason)
+        if (!active) return
+        setError(errorMessage(reason))
+        setAccess('failed')
+      })
+    return () => {
+      active = false
     }
-  }
+  }, [user.uid])
 
-  const handleSignIn = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    void run(() => signInWithEmailAndPassword(auth, String(data.get('email')).trim(), String(data.get('password'))))
-  }
-
-  const handleAdd = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+    if (busy) return
     const data = new FormData(event.currentTarget)
     const text = (name: string) => String(data.get(name)).trim()
     const title = text('title')
@@ -76,32 +51,27 @@ export default function AddProjectDialog({ categories, onAdded, onClose }: Props
       { label: 'GitHub', url: text('github') },
       { label: 'Live app', url: text('live') },
     ].filter((link) => link.url)
-    void run(async () => {
+
+    setBusy(true)
+    setError('')
+    try {
       await addProject({ title, category, links })
       onAdded()
-    })
+    } catch (reason) {
+      console.error(reason)
+      setError(errorMessage(reason))
+      setBusy(false)
+    }
   }
+
+  const close = () => dialogRef.current?.close()
 
   return (
     <dialog className="project-dialog" ref={dialogRef} onClose={onClose} aria-labelledby="project-dialog-title">
-      <h2 id="project-dialog-title">{user ? 'Add project' : 'Sign in to add projects'}</h2>
+      <h2 id="project-dialog-title">{access === 'waiting' ? 'Waiting for approval' : 'Add project'}</h2>
 
-      {user === undefined && <p role="status">Loading…</p>}
-
-      {user === null && (
-        <form key="sign-in" onSubmit={handleSignIn}>
-          <label>Email<input name="email" type="email" autoComplete="username" required autoFocus /></label>
-          <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="form-actions">
-            <button className="secondary-button" type="button" onClick={() => dialogRef.current?.close()}>Cancel</button>
-            <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-          </div>
-        </form>
-      )}
-
-      {user && (
-        <form key="add" onSubmit={handleAdd}>
+      {access === 'allowed' ? (
+        <form className="stacked-form" onSubmit={handleSubmit}>
           <label>Name<input name="title" maxLength={100} required autoFocus /></label>
           <label>Category<input name="category" maxLength={40} list="project-categories" required /></label>
           <datalist id="project-categories">
@@ -111,14 +81,24 @@ export default function AddProjectDialog({ categories, onAdded, onClose }: Props
           <label>Live app link (optional)<input name="live" type="url" pattern="https?://.+" title="Start with https://" maxLength={500} placeholder="https://" /></label>
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="form-actions">
-            <button className="secondary-button" type="button" onClick={() => dialogRef.current?.close()}>Cancel</button>
+            <button className="secondary-button" type="button" onClick={close}>Cancel</button>
             <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add project'}</button>
           </div>
-          <p className="signed-in">
-            Signed in as {user.email}
-            <button type="button" disabled={busy} onClick={() => void run(() => signOut(auth))}>Sign out</button>
-          </p>
         </form>
+      ) : (
+        <div className="stacked-form">
+          {access === 'checking' && <p role="status">Loading…</p>}
+          {access === 'failed' && <p className="form-error" role="alert">{error}</p>}
+          {access === 'waiting' && (
+            <>
+              <p>An admin needs to approve your account before you can add projects. Send them this account ID:</p>
+              <code>{user.uid}</code>
+            </>
+          )}
+          <div className="form-actions">
+            <button className="secondary-button" type="button" onClick={close}>Close</button>
+          </div>
+        </div>
       )}
     </dialog>
   )

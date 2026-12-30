@@ -9,7 +9,8 @@ A small dashboard that collects our projects in one place, with links to each pr
 ## Features
 
 - Project cards with a category label, GitHub link, and live app link
-- **Add project** button for signed-in admins
+- Sign in and create account page
+- **Add project** button for approved admins
 - Search by project title or category
 - Responsive layout with a collapsible sidebar
 - Refresh button that clears the browser cache storage and service workers, then reloads the app
@@ -51,10 +52,10 @@ Then open http://localhost:5173/notes/. The `/notes/` path comes from `base` in 
 
 Select **Add project**, sign in, and fill in the form. New projects are stored in Cloud Firestore and go to the end of the list.
 
-To let someone add projects, in the Firebase console:
+Anyone can create an account, but only approved admins can add projects. To approve someone:
 
-1. Under **Authentication → Users**, add a user with an email and password, then copy their User UID.
-2. Under **Firestore**, add a document to the `admins` collection with that UID as the document ID. It needs no fields.
+1. They create an account and select **Add project**, which shows their account ID. It is also listed as User UID in the Firebase console under **Authentication → Users**.
+2. In the Firebase console, under **Firestore**, add a document to the `admins` collection with that ID as the document ID. It needs no fields.
 
 To edit or remove a project, change its document in the `projects` collection in the Firebase console:
 
