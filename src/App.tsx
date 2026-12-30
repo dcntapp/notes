@@ -33,32 +33,13 @@ function Icon({ name }: { name: string }) {
   )
 }
 
-function App() {
+function Dashboard({ user }: { user: User }) {
   const [activeNav, setActiveNav] = useState('Projects')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const [notes, setNotes] = useState<Project[] | null>(null)
   const [adding, setAdding] = useState(false)
-  // undefined while Firebase restores a saved session
-  const [user, setUser] = useState<User | null | undefined>(undefined)
-  const [hash, setHash] = useState(window.location.hash)
-
-  useEffect(() => {
-    const updateHash = () => setHash(window.location.hash)
-    window.addEventListener('hashchange', updateHash)
-    const stopAuth = onAuthStateChanged(auth, (nextUser) => {
-      setUser(nextUser)
-      if (nextUser && window.location.hash === '#login') {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search)
-        updateHash()
-      }
-    })
-    return () => {
-      window.removeEventListener('hashchange', updateHash)
-      stopAuth()
-    }
-  }, [])
 
   useEffect(() => {
     let active = true
@@ -93,11 +74,6 @@ function App() {
     window.location.reload()
   }
 
-  const openLogin = (thenAdd: boolean) => {
-    setAdding(thenAdd)
-    window.location.hash = 'login'
-  }
-
   const showAddedProject = () => {
     setAdding(false)
     setSearch('')
@@ -109,17 +85,6 @@ function App() {
   const visibleNotes = (notes ?? []).filter((note) =>
     `${note.title} ${note.category}`.toLowerCase().includes(search.toLowerCase()),
   )
-
-  if (hash === '#login' && user === null) {
-    return (
-      <LoginPage
-        onBack={() => {
-          setAdding(false)
-          window.location.hash = ''
-        }}
-      />
-    )
-  }
 
   return (
     <div className="app-shell">
@@ -145,13 +110,8 @@ function App() {
         </label>
 
         <div className="account">
-          {user && (
-            <>
-              <span className="account-email" title={user.email ?? ''}>{user.email}</span>
-              <button className="secondary-button" type="button" onClick={() => void signOut(auth)}>Sign out</button>
-            </>
-          )}
-          {user === null && <button className="secondary-button" type="button" onClick={() => openLogin(false)}>Sign in</button>}
+          <span className="account-email" title={user.email ?? ''}>{user.email}</span>
+          <button className="secondary-button" type="button" onClick={() => void signOut(auth)}>Sign out</button>
         </div>
       </header>
 
@@ -193,7 +153,7 @@ function App() {
             <p className="eyebrow">Workspace</p>
             <h1>{activeNav}</h1>
           </div>
-          <button className="primary-button" type="button" onClick={() => (user ? setAdding(true) : openLogin(true))}>
+          <button className="primary-button" type="button" onClick={() => setAdding(true)}>
             <Icon name="plus" />
             <span>Add project</span>
           </button>
@@ -233,7 +193,7 @@ function App() {
         )}
       </main>
 
-      {adding && user && (
+      {adding && (
         <AddProjectDialog
           user={user}
           categories={[...new Set((notes ?? []).map((note) => note.category))]}
@@ -255,6 +215,22 @@ function App() {
       </footer>
     </div>
   )
+}
+
+function App() {
+  // undefined while Firebase restores a saved session
+  const [user, setUser] = useState<User | null | undefined>(undefined)
+
+  useEffect(() => onAuthStateChanged(auth, setUser), [])
+
+  if (user === undefined) {
+    return (
+      <div className="login-page" role="status" aria-label="Loading">
+        <span className="refresh-spinner" aria-hidden="true" />
+      </div>
+    )
+  }
+  return user ? <Dashboard key={user.uid} user={user} /> : <LoginPage />
 }
 
 export default App

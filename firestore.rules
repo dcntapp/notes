@@ -22,10 +22,10 @@ service cloud.firestore {
       allow get: if request.auth != null && request.auth.uid == uid;
     }
 
-    // The dashboard is public. Admins can add projects from the app; edits and
+    // Signed-in users can view projects. Admins can add projects from the app; edits and
     // deletions are made in the Firebase console, which bypasses these rules.
     match /projects/{project} {
-      allow read: if true;
+      allow read: if request.auth != null;
       allow create: if isAdmin() && isValidProject(request.resource.data);
       allow update, delete: if false;
     }

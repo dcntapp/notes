@@ -3,8 +3,8 @@ import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'fire
 import { auth } from './auth'
 import { errorMessage } from './errors'
 
-// App leaves this page by itself once Firebase reports a signed-in user.
-export default function LoginPage({ onBack }: { onBack: () => void }) {
+// App replaces this page with the dashboard once Firebase reports a signed-in user.
+export default function LoginPage() {
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -62,7 +62,6 @@ export default function LoginPage({ onBack }: { onBack: () => void }) {
             {busy ? 'Please wait…' : signingUp ? 'Create account' : 'Sign in'}
           </button>
         </form>
-        <button className="link-button" type="button" onClick={onBack}>Back to projects</button>
       </div>
     </main>
   )

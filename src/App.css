@@ -197,8 +197,6 @@ button { cursor: pointer; }
 .login-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 11px; background: #eef1eb; }
 .login-tabs button { height: 36px; border: 0; border-radius: 8px; background: transparent; color: #5f655c; font-size: 14px; font-weight: 700; }
 .login-tabs button[aria-pressed="true"] { background: #fff; color: var(--green); box-shadow: 0 1px 4px rgba(39,48,40,.14); }
-.link-button { justify-self: center; padding: 4px; border: 0; background: none; color: var(--green); font-size: 14px; font-weight: 700; }
-.link-button:hover { text-decoration: underline; }
 
 .refresh-overlay {
   position: fixed;

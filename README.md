@@ -9,7 +9,7 @@ A small dashboard that collects our projects in one place, with links to each pr
 ## Features
 
 - Project cards with a category label, GitHub link, and live app link
-- Sign in and create account page
+- Sign-in page that must be passed to open the dashboard
 - **Add project** button for approved admins
 - Search by project title or category
 - Responsive layout with a collapsible sidebar
@@ -50,9 +50,9 @@ Then open http://localhost:5173/notes/. The `/notes/` path comes from `base` in 
 
 ## Adding a project
 
-Select **Add project**, sign in, and fill in the form. New projects are stored in Cloud Firestore and go to the end of the list.
+Sign in, select **Add project**, and fill in the form. New projects are stored in Cloud Firestore and go to the end of the list.
 
-Anyone can create an account, but only approved admins can add projects. To approve someone:
+Anyone can create an account and view the projects, but only approved admins can add projects. To approve someone:
 
 1. They create an account and select **Add project**, which shows their account ID. It is also listed as User UID in the Firebase console under **Authentication → Users**.
 2. In the Firebase console, under **Firestore**, add a document to the `admins` collection with that ID as the document ID. It needs no fields.
@@ -66,7 +66,7 @@ To edit or remove a project, change its document in the `projects` collection in
 | `order` | number | `7` (position on the page) |
 | `links` | array of maps | `{ label: "GitHub", url: "https://github.com/dcntapp/my-project" }` |
 
-Anyone can read this collection, but only admins can add to it from the app (see `firestore.rules`).
+Only signed-in users can read this collection, and only admins can add to it from the app (see `firestore.rules`).
 
 If the collection is empty, unreachable, or takes more than 8 seconds to respond, the app shows `defaultProjects` from `src/projects.ts`. Once the collection has any valid project, only Firestore projects are shown, so copy the default ones across first. For a new category, add a matching `.category-<name>` color in `src/App.css`.
 
