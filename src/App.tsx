@@ -1,68 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { defaultProjects, loadProjects } from './projects'
 import './App.css'
 
 const navItems = [
-  { label: 'Projects', icon: 'grid', count: 6 },
+  { label: 'Projects', icon: 'grid', count: null },
   { label: 'Favorites', icon: 'star', count: 5 },
   { label: 'Shared', icon: 'users', count: 3 },
   { label: 'Trash', icon: 'trash', count: 2 },
-]
-
-const notes = [
-  {
-    title: 'Battery Tracking System',
-    category: 'Hardware',
-    date: 'Today',
-    links: [
-      { label: 'GitHub', url: 'https://github.com/dcntapp/Battery-Tracking-System' },
-      { label: 'Live app', url: 'https://dcnt-cell-tracking.web.app/' },
-    ],
-  },
-  {
-    title: 'Battery Monitor System',
-    category: 'Hardware',
-    date: 'Today',
-    links: [
-      { label: 'GitHub', url: 'https://github.com/dcntapp/Battery-Monitor-System' },
-      { label: 'Live app', url: 'https://dcntapp.github.io/Battery-Monitor-System/' },
-    ],
-  },
-  {
-    title: 'Battery BIN Generator',
-    category: 'Engineering',
-    date: 'Today',
-    links: [
-      { label: 'GitHub', url: 'https://github.com/dcntapp/Inventory-Number-Generator' },
-      { label: 'Live app', url: 'https://dcntapp.github.io/Inventory-Number-Generator/' },
-    ],
-  },
-  {
-    title: 'Part Name Generator Tool',
-    category: 'Engineering',
-    date: 'Today',
-    links: [
-      { label: 'GitHub', url: 'https://github.com/dcntapp/Part-Name-Generator-Tool' },
-      { label: 'Live app', url: 'https://dcntapp.github.io/Part-Name-Generator-Tool/generator' },
-    ],
-  },
-  {
-    title: 'Catalog',
-    category: 'Catalog',
-    date: 'Today',
-    links: [
-      { label: 'GitHub', url: 'https://github.com/dcntapp/catelog' },
-      { label: 'Live app', url: 'https://dcntapp.github.io/catelog/' },
-    ],
-  },
-  {
-    title: 'Notes',
-    category: 'Portfolio',
-    date: 'Today',
-    links: [
-      { label: 'GitHub', url: 'https://github.com/dcntapp/notes' },
-      { label: 'Live app', url: 'https://dcntapp.github.io/notes/' },
-    ],
-  },
 ]
 
 function Icon({ name }: { name: string }) {
@@ -90,6 +34,19 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [refreshing, setRefreshing] = useState(false)
+  const [notes, setNotes] = useState(defaultProjects)
+
+  useEffect(() => {
+    let active = true
+    loadProjects()
+      .then((projects) => {
+        if (active && projects.length > 0) setNotes(projects)
+      })
+      .catch((error) => console.error('Could not load projects from Firestore; showing the built-in list.', error))
+    return () => {
+      active = false
+    }
+  }, [])
 
   const refreshApp = async () => {
     if (refreshing) return
@@ -155,7 +112,7 @@ function App() {
             >
               <Icon name={item.icon} />
               <span>{item.label}</span>
-              <span className="nav-count">{item.count}</span>
+              <span className="nav-count">{item.count ?? notes.length}</span>
             </button>
           ))}
 
@@ -181,12 +138,12 @@ function App() {
         {visibleNotes.length > 0 ? (
           <section className="notes-grid" aria-label="Projects">
             {visibleNotes.map((note) => (
-              <article className="note-card" key={note.title}>
+              <article className="note-card" key={note.id}>
                 <div className="note-card-top">
                   <span className={`category category-${note.category.toLowerCase()}`}>{note.category}</span>
                 </div>
                 <h2>{note.title}</h2>
-                {'links' in note && note.links && (
+                {note.links.length > 0 && (
                   <div className="project-links">
                     {note.links.map((link) => (
                       <a href={link.url} target="_blank" rel="noreferrer" key={link.label}>

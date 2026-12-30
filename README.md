@@ -46,26 +46,30 @@ Then open http://localhost:5173/notes/. The `/notes/` path comes from `base` in 
 
 ## Adding a project
 
-Add an entry to the `notes` array in `src/App.tsx`:
+Projects are read from the `projects` collection in Cloud Firestore. In the Firebase console, add a document with:
 
-```ts
-{
-  title: 'My Project',
-  category: 'Engineering',
-  date: 'Today',
-  links: [
-    { label: 'GitHub', url: 'https://github.com/dcntapp/my-project' },
-    { label: 'Live app', url: 'https://dcntapp.github.io/my-project/' },
-  ],
-},
-```
+| Field | Type | Example |
+| --- | --- | --- |
+| `title` | string | `My Project` |
+| `category` | string | `Engineering` |
+| `order` | number | `7` (position on the page) |
+| `links` | array of maps | `{ label: "GitHub", url: "https://github.com/dcntapp/my-project" }` |
 
-Then update the Projects `count` in `navItems`. For a new category, add a matching `.category-<name>` color in `src/App.css`.
+Anyone can read this collection, and browsers cannot write to it (see `firestore.rules`).
+
+If the collection is empty or unreachable, the app shows `defaultProjects` from `src/projects.ts`. Once the collection has any valid project, only Firestore projects are shown, so copy the default ones across first. For a new category, add a matching `.category-<name>` color in `src/App.css`.
 
 ## Deployment
 
-Every push to `main` builds the app and deploys it to GitHub Pages through `.github/workflows/deploy.yml`. The workflow can also be run manually from the Actions tab.
+**Firebase:** build and deploy the site and Firestore rules with:
+
+```bash
+npx firebase-tools login
+npx firebase-tools deploy --only firestore,hosting
+```
+
+**GitHub Pages:** every push to `main` builds the app and deploys it through `.github/workflows/deploy.yml`. The workflow can also be run manually from the Actions tab.
 
 ## Tech stack
 
-React 19, TypeScript, Vite, Tailwind CSS 4, and Oxlint.
+React 19, TypeScript, Vite, Tailwind CSS 4, Firebase, and Oxlint.
