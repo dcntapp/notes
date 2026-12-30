@@ -1,32 +1,71 @@
-# React + TypeScript + Vite
+# Notely
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A small dashboard that collects our projects in one place, with links to each project's GitHub repository and live app.
 
-Currently, two official plugins are available:
+**Live site:** https://dcntapp.github.io/notes/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Project cards with a category label, GitHub link, and live app link
+- Search by project title or category
+- Responsive layout with a collapsible sidebar
+- Refresh button that clears the browser cache storage and service workers, then reloads the app
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The sidebar sections (Favorites, Shared, Trash, and Collections), the `⌘ K` hint, and the Help and Privacy links are placeholders for now. Sidebar counts are hardcoded.
 
-## Expanding the Oxlint configuration
+## Projects
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+| Project | Category | Links |
+| --- | --- | --- |
+| Battery Tracking System | Hardware | [GitHub](https://github.com/dcntapp/Battery-Tracking-System) · [Live app](https://dcnt-cell-tracking.web.app/) |
+| Battery Monitor System | Hardware | [GitHub](https://github.com/dcntapp/Battery-Monitor-System) · [Live app](https://dcntapp.github.io/Battery-Monitor-System/) |
+| Battery BIN Generator | Engineering | [GitHub](https://github.com/dcntapp/Inventory-Number-Generator) · [Live app](https://dcntapp.github.io/Inventory-Number-Generator/) |
+| Part Name Generator Tool | Engineering | [GitHub](https://github.com/dcntapp/Part-Name-Generator-Tool) · [Live app](https://dcntapp.github.io/Part-Name-Generator-Tool/generator) |
+| Catalog | Catalog | [GitHub](https://github.com/dcntapp/catelog) · [Live app](https://dcntapp.github.io/catelog/) |
+| Notes (this app) | Portfolio | [GitHub](https://github.com/dcntapp/notes) · [Live app](https://dcntapp.github.io/notes/) |
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## Getting started
+
+Requires Node.js 22 (the version used for deployment) and npm.
+
+```bash
+git clone https://github.com/dcntapp/notes.git
+cd notes
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Then open http://localhost:5173/notes/. The `/notes/` path comes from `base` in `vite.config.ts`.
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Type-check and build to `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | Run Oxlint |
+
+## Adding a project
+
+Add an entry to the `notes` array in `src/App.tsx`:
+
+```ts
+{
+  title: 'My Project',
+  category: 'Engineering',
+  date: 'Today',
+  links: [
+    { label: 'GitHub', url: 'https://github.com/dcntapp/my-project' },
+    { label: 'Live app', url: 'https://dcntapp.github.io/my-project/' },
+  ],
+},
+```
+
+Then update the Projects `count` in `navItems`. For a new category, add a matching `.category-<name>` color in `src/App.css`.
+
+## Deployment
+
+Every push to `main` builds the app and deploys it to GitHub Pages through `.github/workflows/deploy.yml`. The workflow can also be run manually from the Actions tab.
+
+## Tech stack
+
+React 19, TypeScript, Vite, Tailwind CSS 4, and Oxlint.
