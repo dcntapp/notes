@@ -9,9 +9,10 @@ A small dashboard that collects our projects in one place, with links to each pr
 ## Features
 
 - Project cards with a category label, GitHub link, and live app link
-- Sign-in page that must be passed to open the dashboard
-- **Add project** button for approved admins
+- Sign-in page that must be passed to open the dashboard, with an optional password hint saved only on the device
+- Add and delete your own projects
 - Search by project title or category
+- **My notes** page for private tasks and personal notes, stored per user in Firestore under `users/{uid}/notes`
 - Responsive layout with a collapsible sidebar
 - Refresh button that clears the browser cache storage and service workers, then reloads the app
 
@@ -50,25 +51,9 @@ Then open http://localhost:5173/notes/. The `/notes/` path comes from `base` in 
 
 ## Adding a project
 
-Sign in, select **Add project**, and fill in the form. New projects are stored in Cloud Firestore and go to the end of the list.
+Create an account or sign in, open **Projects**, and select **Add project**. Projects and notes are stored in Cloud Firestore under the user's own ID (`users/{uid}/projects` and `users/{uid}/notes`), and each user can only reach their own (see `firestore.rules`).
 
-Anyone can create an account and view the projects, but only approved admins can add projects. To approve someone:
-
-1. They create an account and select **Add project**, which shows their account ID. It is also listed as User UID in the Firebase console under **Authentication → Users**.
-2. In the Firebase console, under **Firestore**, add a document to the `admins` collection with that ID as the document ID. It needs no fields.
-
-To edit or remove a project, change its document in the `projects` collection in the Firebase console:
-
-| Field | Type | Example |
-| --- | --- | --- |
-| `title` | string | `My Project` |
-| `category` | string | `Engineering` |
-| `order` | number | `7` (position on the page) |
-| `links` | array of maps | `{ label: "GitHub", url: "https://github.com/dcntapp/my-project" }` |
-
-Only signed-in users can read this collection, and only admins can add to it from the app (see `firestore.rules`).
-
-If the collection is empty, unreachable, or takes more than 8 seconds to respond, the app shows `defaultProjects` from `src/projects.ts`. Once the collection has any valid project, only Firestore projects are shown, so copy the default ones across first. For a new category, add a matching `.category-<name>` color in `src/App.css`.
+To give a new category its own color, add a matching `.category-<name>` rule in `src/App.css`.
 
 ## Deployment
 
@@ -83,7 +68,7 @@ npx firebase-tools deploy --only auth,firestore,hosting
 
 ## Desktop app
 
-The same app also runs as a Windows desktop app built with Electron. It needs an internet connection to load projects from Firestore, and shows `defaultProjects` when offline. Project links open in your default browser.
+The same app also runs as a Windows desktop app built with Electron. It needs an internet connection. Project links open in your default browser.
 
 | Command | Description |
 | --- | --- |

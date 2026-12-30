@@ -1,21 +1,28 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import AddProjectDialog from './AddProjectDialog'
 import { auth } from './auth'
 import LoginPage from './LoginPage'
-import { defaultProjects, loadProjects, type Project } from './projects'
+import NotesPage from './NotesPage'
+import { errorMessage } from './errors'
+import { deleteProject, loadProjects, type Project } from './projects'
 import './App.css'
 
+// Suggested in the Add project form; these have their own colors in App.css.
+const suggestedCategories = ['Hardware', 'Engineering', 'Catalog', 'Portfolio']
+
 const navItems = [
-  { label: 'Projects', icon: 'grid', count: null },
+  { label: 'My notes', icon: 'note', count: null },
   { label: 'Favorites', icon: 'star', count: 5 },
   { label: 'Shared', icon: 'users', count: 3 },
   { label: 'Trash', icon: 'trash', count: 2 },
+  { label: 'Projects', icon: 'grid', count: null },
 ]
 
 function Icon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
     grid: <><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></>,
+    note: <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></>,
     star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>,
     users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></>,
     trash: <><path d="M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 11v5M14 11v5"/></>,
@@ -34,27 +41,32 @@ function Icon({ name }: { name: string }) {
 }
 
 function Dashboard({ user }: { user: User }) {
-  const [activeNav, setActiveNav] = useState('Projects')
+  const [activeNav, setActiveNav] = useState('My notes')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const [notes, setNotes] = useState<Project[] | null>(null)
+  const [projectError, setProjectError] = useState('')
+  const [confirmingDelete, setConfirmingDelete] = useState('')
   const [adding, setAdding] = useState(false)
 
+  const refreshProjects = useCallback(
+    () =>
+      loadProjects(user.uid)
+        .then((projects) => {
+          setNotes(projects)
+          setProjectError('')
+        })
+        .catch((error) => {
+          console.error(error)
+          setProjectError(errorMessage(error))
+        }),
+    [user.uid],
+  )
+
   useEffect(() => {
-    let active = true
-    loadProjects()
-      .then((projects) => {
-        if (active) setNotes(projects.length > 0 ? projects : defaultProjects)
-      })
-      .catch((error) => {
-        console.error('Could not load projects from Firestore; showing the built-in list.', error)
-        if (active) setNotes(defaultProjects)
-      })
-    return () => {
-      active = false
-    }
-  }, [])
+    void refreshProjects()
+  }, [refreshProjects])
 
   const refreshApp = async () => {
     if (refreshing) return
@@ -77,9 +89,23 @@ function Dashboard({ user }: { user: User }) {
   const showAddedProject = () => {
     setAdding(false)
     setSearch('')
-    loadProjects()
-      .then(setNotes)
-      .catch((error) => console.error('The project was added, but the list could not be reloaded.', error))
+    void refreshProjects()
+  }
+
+  const removeProject = async (id: string) => {
+    if (confirmingDelete !== id) {
+      setConfirmingDelete(id)
+      return
+    }
+    setConfirmingDelete('')
+    try {
+      await deleteProject(user.uid, id)
+      setNotes((current) => current?.filter((project) => project.id !== id) ?? null)
+      setProjectError('')
+    } catch (error) {
+      console.error(error)
+      setProjectError(errorMessage(error))
+    }
   }
 
   const visibleNotes = (notes ?? []).filter((note) =>
@@ -105,7 +131,7 @@ function Dashboard({ user }: { user: User }) {
 
         <label className="search-box">
           <Icon name="search" />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search projects" aria-label="Search projects" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={activeNav === 'My notes' ? 'Search notes' : 'Search projects'} aria-label={activeNav === 'My notes' ? 'Search notes' : 'Search projects'} />
           <kbd>⌘ K</kbd>
         </label>
 
@@ -132,7 +158,7 @@ function Dashboard({ user }: { user: User }) {
             >
               <Icon name={item.icon} />
               <span>{item.label}</span>
-              <span className="nav-count">{item.count ?? notes?.length}</span>
+              <span className="nav-count">{item.label === 'Projects' ? notes?.length : item.count}</span>
             </button>
           ))}
 
@@ -148,6 +174,8 @@ function Dashboard({ user }: { user: User }) {
       </aside>
 
       <main className="main-content">
+        {activeNav === 'My notes' ? <NotesPage uid={user.uid} search={search} /> : (
+        <>
         <div className="page-heading">
           <div>
             <p className="eyebrow">Workspace</p>
@@ -159,16 +187,27 @@ function Dashboard({ user }: { user: User }) {
           </button>
         </div>
 
+        {projectError && (
+          <p className="page-error" role="alert">
+            {projectError} <button className="link-button" type="button" onClick={() => void refreshProjects()}>Try again</button>
+          </p>
+        )}
+
         {notes === null ? (
-          <div className="empty-state" role="status" aria-label="Loading projects">
-            <span className="refresh-spinner" aria-hidden="true" />
-          </div>
+          !projectError && (
+            <div className="empty-state" role="status" aria-label="Loading projects">
+              <span className="refresh-spinner" aria-hidden="true" />
+            </div>
+          )
         ) : visibleNotes.length > 0 ? (
           <section className="notes-grid" aria-label="Projects">
             {visibleNotes.map((note) => (
               <article className="note-card" key={note.id}>
                 <div className="note-card-top">
                   <span className={`category category-${note.category.toLowerCase()}`}>{note.category}</span>
+                  <button className="link-button delete-link" type="button" aria-label={confirmingDelete === note.id ? `Really delete ${note.title}?` : `Delete ${note.title}`} onClick={() => void removeProject(note.id)}>
+                    {confirmingDelete === note.id ? 'Really delete?' : 'Delete'}
+                  </button>
                 </div>
                 <h2>{note.title}</h2>
                 {note.links.length > 0 && (
@@ -187,16 +226,18 @@ function Dashboard({ user }: { user: User }) {
         ) : (
           <div className="empty-state">
             <Icon name="search" />
-            <h2>No projects found</h2>
-            <p>Try a different search term.</p>
+            <h2>{notes.length === 0 ? 'No projects yet' : 'No projects found'}</h2>
+            <p>{notes.length === 0 ? 'Select Add project to create your first one.' : 'Try a different search term.'}</p>
           </div>
+        )}
+        </>
         )}
       </main>
 
       {adding && (
         <AddProjectDialog
-          user={user}
-          categories={[...new Set((notes ?? []).map((note) => note.category))]}
+          uid={user.uid}
+          categories={[...new Set([...(notes ?? []).map((note) => note.category), ...suggestedCategories])]}
           onAdded={showAddedProject}
           onClose={() => setAdding(false)}
         />

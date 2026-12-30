@@ -1,4 +1,4 @@
-import { addDoc, collection, doc, getDoc, getDocs, type DocumentData } from 'firebase/firestore/lite'
+import { addDoc, collection, deleteDoc, doc, getDocs, type DocumentData } from 'firebase/firestore/lite'
 import { db } from './firebase'
 
 export type Project = {
@@ -8,65 +8,10 @@ export type Project = {
   links: { label: string; url: string }[]
 }
 
-// Shown when Firestore is empty, unreachable, or too slow to respond.
-export const defaultProjects: Project[] = [
-  {
-    id: 'battery-tracking-system',
-    title: 'Battery Tracking System',
-    category: 'Hardware',
-    links: [
-      { label: 'GitHub', url: 'https://github.com/dcntapp/Battery-Tracking-System' },
-      { label: 'Live app', url: 'https://dcnt-cell-tracking.web.app/' },
-    ],
-  },
-  {
-    id: 'battery-monitor-system',
-    title: 'Battery Monitor System',
-    category: 'Hardware',
-    links: [
-      { label: 'GitHub', url: 'https://github.com/dcntapp/Battery-Monitor-System' },
-      { label: 'Live app', url: 'https://dcntapp.github.io/Battery-Monitor-System/' },
-    ],
-  },
-  {
-    id: 'battery-bin-generator',
-    title: 'Battery BIN Generator',
-    category: 'Engineering',
-    links: [
-      { label: 'GitHub', url: 'https://github.com/dcntapp/Inventory-Number-Generator' },
-      { label: 'Live app', url: 'https://dcntapp.github.io/Inventory-Number-Generator/' },
-    ],
-  },
-  {
-    id: 'part-name-generator-tool',
-    title: 'Part Name Generator Tool',
-    category: 'Engineering',
-    links: [
-      { label: 'GitHub', url: 'https://github.com/dcntapp/Part-Name-Generator-Tool' },
-      { label: 'Live app', url: 'https://dcntapp.github.io/Part-Name-Generator-Tool/generator' },
-    ],
-  },
-  {
-    id: 'catalog',
-    title: 'Catalog',
-    category: 'Catalog',
-    links: [
-      { label: 'GitHub', url: 'https://github.com/dcntapp/catelog' },
-      { label: 'Live app', url: 'https://dcntapp.github.io/catelog/' },
-    ],
-  },
-  {
-    id: 'notes',
-    title: 'Notes',
-    category: 'Portfolio',
-    links: [
-      { label: 'GitHub', url: 'https://github.com/dcntapp/notes' },
-      { label: 'Live app', url: 'https://dcntapp.github.io/notes/' },
-    ],
-  },
-]
+// Each user's projects live under their own UID; firestore.rules keeps everyone else out.
+const projectsOf = (uid: string) => collection(db, 'users', uid, 'projects')
 
-// Documents are typed by hand in the Firebase console, so tolerate missing or malformed fields.
+// Tolerate documents edited by hand in the Firebase console.
 function toProject(id: string, data: DocumentData): Project | null {
   if (typeof data.title !== 'string') return null
   const links: unknown[] = Array.isArray(data.links) ? data.links : []
@@ -83,9 +28,9 @@ function toProject(id: string, data: DocumentData): Project | null {
 
 const LOAD_TIMEOUT_MS = 8000
 
-export async function loadProjects(): Promise<Project[]> {
+export async function loadProjects(uid: string): Promise<Project[]> {
   const snapshot = await Promise.race([
-    getDocs(collection(db, 'projects')),
+    getDocs(projectsOf(uid)),
     new Promise<never>((_, reject) => {
       window.setTimeout(() => reject(new Error('Timed out loading projects')), LOAD_TIMEOUT_MS)
     }),
@@ -96,12 +41,12 @@ export async function loadProjects(): Promise<Project[]> {
     .flatMap(({ project }) => project ?? [])
 }
 
-export async function isAdmin(uid: string): Promise<boolean> {
-  return (await getDoc(doc(db, 'admins', uid))).exists()
-}
-
-export async function addProject(project: Omit<Project, 'id'>): Promise<void> {
-  const projects = collection(db, 'projects')
+export async function addProject(uid: string, project: Omit<Project, 'id'>): Promise<void> {
+  const projects = projectsOf(uid)
   const orders = (await getDocs(projects)).docs.map((doc) => Number(doc.data().order)).filter(Number.isFinite)
   await addDoc(projects, { ...project, order: Math.floor(Math.max(0, ...orders)) + 1 })
+}
+
+export async function deleteProject(uid: string, id: string): Promise<void> {
+  await deleteDoc(doc(projectsOf(uid), id))
 }

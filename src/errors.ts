@@ -21,7 +21,7 @@ export function errorMessage(error: unknown): string {
     case 'unavailable':
       return 'Could not connect. Check your internet connection and try again.'
     case 'permission-denied':
-      return 'This account is not allowed to add projects.'
+      return 'This account is not allowed to do that.'
     default:
       return 'Something went wrong. Please try again.'
   }

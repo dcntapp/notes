@@ -1,40 +1,23 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { User } from 'firebase/auth'
 import { errorMessage } from './errors'
-import { addProject, isAdmin } from './projects'
+import { addProject } from './projects'
 
 type Props = {
-  user: User
+  uid: string
   categories: string[]
   onAdded: () => void
   onClose: () => void
 }
 
-export default function AddProjectDialog({ user, categories, onAdded, onClose }: Props) {
+export default function AddProjectDialog({ uid, categories, onAdded, onClose }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const [access, setAccess] = useState<'checking' | 'allowed' | 'waiting' | 'failed'>('checking')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
     const dialog = dialogRef.current
     if (dialog && !dialog.open) dialog.showModal()
-
-    let active = true
-    isAdmin(user.uid)
-      .then((admin) => {
-        if (active) setAccess(admin ? 'allowed' : 'waiting')
-      })
-      .catch((reason) => {
-        console.error(reason)
-        if (!active) return
-        setError(errorMessage(reason))
-        setAccess('failed')
-      })
-    return () => {
-      active = false
-    }
-  }, [user.uid])
+  }, [])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -55,7 +38,7 @@ export default function AddProjectDialog({ user, categories, onAdded, onClose }:
     setBusy(true)
     setError('')
     try {
-      await addProject({ title, category, links })
+      await addProject(uid, { title, category, links })
       onAdded()
     } catch (reason) {
       console.error(reason)
@@ -68,38 +51,22 @@ export default function AddProjectDialog({ user, categories, onAdded, onClose }:
 
   return (
     <dialog className="project-dialog" ref={dialogRef} onClose={onClose} aria-labelledby="project-dialog-title">
-      <h2 id="project-dialog-title">{access === 'waiting' ? 'Waiting for approval' : 'Add project'}</h2>
+      <h2 id="project-dialog-title">Add project</h2>
 
-      {access === 'allowed' ? (
-        <form className="stacked-form" onSubmit={handleSubmit}>
-          <label>Name<input name="title" maxLength={100} required autoFocus /></label>
-          <label>Category<input name="category" maxLength={40} list="project-categories" required /></label>
-          <datalist id="project-categories">
-            {categories.map((category) => <option value={category} key={category} />)}
-          </datalist>
-          <label>GitHub link (optional)<input name="github" type="url" pattern="https?://.+" title="Start with https://" maxLength={500} placeholder="https://" /></label>
-          <label>Live app link (optional)<input name="live" type="url" pattern="https?://.+" title="Start with https://" maxLength={500} placeholder="https://" /></label>
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="form-actions">
-            <button className="secondary-button" type="button" onClick={close}>Cancel</button>
-            <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add project'}</button>
-          </div>
-        </form>
-      ) : (
-        <div className="stacked-form">
-          {access === 'checking' && <p role="status">Loading…</p>}
-          {access === 'failed' && <p className="form-error" role="alert">{error}</p>}
-          {access === 'waiting' && (
-            <>
-              <p>An admin needs to approve your account before you can add projects. Send them this account ID:</p>
-              <code>{user.uid}</code>
-            </>
-          )}
-          <div className="form-actions">
-            <button className="secondary-button" type="button" onClick={close}>Close</button>
-          </div>
+      <form className="stacked-form" onSubmit={handleSubmit}>
+        <label>Name<input name="title" maxLength={100} required autoFocus /></label>
+        <label>Category<input name="category" maxLength={40} list="project-categories" required /></label>
+        <datalist id="project-categories">
+          {categories.map((category) => <option value={category} key={category} />)}
+        </datalist>
+        <label>GitHub link (optional)<input name="github" type="url" pattern="https?://.+" title="Start with https://" maxLength={500} placeholder="https://" /></label>
+        <label>Live app link (optional)<input name="live" type="url" pattern="https?://.+" title="Start with https://" maxLength={500} placeholder="https://" /></label>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="form-actions">
+          <button className="secondary-button" type="button" onClick={close}>Cancel</button>
+          <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add project'}</button>
         </div>
-      )}
+      </form>
     </dialog>
   )
 }

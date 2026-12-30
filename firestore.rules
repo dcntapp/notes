@@ -2,32 +2,39 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Anyone can create an account through the public API, so signing in is not enough:
-    // the user's UID must also exist as a document ID in `admins`, which only the console can edit.
-    function isAdmin() {
-      return request.auth != null
-        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    // Anyone can create an account, so every document belongs to one user and only they can reach it.
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
     }
 
     function isValidProject(data) {
       return data.keys().hasOnly(['title', 'category', 'links', 'order'])
+        && data.keys().hasAll(['title', 'category', 'links', 'order'])
         && data.title is string && data.title.size() > 0 && data.title.size() <= 100
         && data.category is string && data.category.size() > 0 && data.category.size() <= 40
         && data.links is list && data.links.size() <= 10
         && data.order is int;
     }
 
-    // Lets the app tell signed-in users whether they have been approved.
-    match /admins/{uid} {
-      allow get: if request.auth != null && request.auth.uid == uid;
+    function isValidNote(data) {
+      return data.keys().hasOnly(['type', 'title', 'body', 'done', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['type', 'title', 'body', 'done', 'createdAt', 'updatedAt'])
+        && data.type in ['task', 'personal']
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.body is string && data.body.size() <= 10000
+        && data.done is bool
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
     }
 
-    // Signed-in users can view projects. Admins can add projects from the app; edits and
-    // deletions are made in the Firebase console, which bypasses these rules.
-    match /projects/{project} {
-      allow read: if request.auth != null;
-      allow create: if isAdmin() && isValidProject(request.resource.data);
-      allow update, delete: if false;
+    match /users/{uid}/notes/{note} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isValidNote(request.resource.data);
+    }
+
+    match /users/{uid}/projects/{project} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidProject(request.resource.data);
     }
   }
 }

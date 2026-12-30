@@ -1,18 +1,31 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type MouseEvent } from 'react'
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from './auth'
 import { errorMessage } from './errors'
+import { getPasswordHint, savePasswordHint } from './passwordHint'
 
 // App replaces this page with the dashboard once Firebase reports a signed-in user.
 export default function LoginPage() {
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [hintMessage, setHintMessage] = useState('')
   const signingUp = mode === 'sign-up'
 
   const switchTo = (next: typeof mode) => {
     setMode(next)
     setError('')
+    setHintMessage('')
+  }
+
+  const showHint = (event: MouseEvent<HTMLButtonElement>) => {
+    const email = String(new FormData(event.currentTarget.form!).get('email')).trim()
+    if (!email) {
+      setHintMessage('Enter your email first.')
+      return
+    }
+    const hint = getPasswordHint(email)
+    setHintMessage(hint ? `Your hint: ${hint}` : 'No hint is saved on this device for this email.')
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -25,10 +38,20 @@ export default function LoginPage() {
       setError('The passwords do not match.')
       return
     }
+    const hint = String(data.get('hint') ?? '').trim()
+    if (signingUp && hint.toLowerCase().includes(password.toLowerCase())) {
+      setError('The hint must not contain your password.')
+      return
+    }
     setBusy(true)
     setError('')
     try {
-      await (signingUp ? createUserWithEmailAndPassword : signInWithEmailAndPassword)(auth, email, password)
+      if (signingUp) {
+        await createUserWithEmailAndPassword(auth, email, password)
+        savePasswordHint(email, hint)
+      } else {
+        await signInWithEmailAndPassword(auth, email, password)
+      }
     } catch (reason) {
       console.error(reason)
       setError(errorMessage(reason))
@@ -46,7 +69,7 @@ export default function LoginPage() {
           <button type="button" aria-pressed={signingUp} disabled={busy} onClick={() => switchTo('sign-up')}>Create account</button>
         </div>
         <form className="stacked-form" onSubmit={handleSubmit}>
-          <label>Email<input name="email" type="email" autoComplete="username" required autoFocus /></label>
+          <label>Email<input name="email" type="email" autoComplete="username" required autoFocus onChange={() => setHintMessage('')} /></label>
           <label>
             Password
             <input key={mode} name="password" type="password" autoComplete={signingUp ? 'new-password' : 'current-password'} minLength={signingUp ? 8 : undefined} required />
@@ -54,7 +77,14 @@ export default function LoginPage() {
           {signingUp && (
             <>
               <label>Confirm password<input name="confirm" type="password" autoComplete="new-password" required /></label>
-              <p className="form-note">Use at least 8 characters. An admin must approve your account before you can add projects.</p>
+              <label>Password hint (optional)<input name="hint" maxLength={100} autoComplete="off" placeholder="Something only you will understand" /></label>
+              <p className="form-note">Your password needs at least 8 characters. The hint is saved only on this device.</p>
+            </>
+          )}
+          {!signingUp && (
+            <>
+              <button className="link-button" type="button" onClick={showHint}>Show password hint</button>
+              {hintMessage && <p className="form-hint" role="status">{hintMessage}</p>}
             </>
           )}
           {error && <p className="form-error" role="alert">{error}</p>}
