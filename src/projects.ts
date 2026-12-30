@@ -8,7 +8,7 @@ export type Project = {
   links: { label: string; url: string }[]
 }
 
-// Shown until Firestore responds, and whenever it is empty or unreachable.
+// Shown when Firestore is empty, unreachable, or too slow to respond.
 export const defaultProjects: Project[] = [
   {
     id: 'battery-tracking-system',
@@ -81,8 +81,15 @@ function toProject(id: string, data: DocumentData): Project | null {
   }
 }
 
+const LOAD_TIMEOUT_MS = 8000
+
 export async function loadProjects(): Promise<Project[]> {
-  const snapshot = await getDocs(collection(db, 'projects'))
+  const snapshot = await Promise.race([
+    getDocs(collection(db, 'projects')),
+    new Promise<never>((_, reject) => {
+      window.setTimeout(() => reject(new Error('Timed out loading projects')), LOAD_TIMEOUT_MS)
+    }),
+  ])
   return snapshot.docs
     .map((doc) => ({ order: Number(doc.data().order ?? Infinity), project: toProject(doc.id, doc.data()) }))
     .sort((a, b) => (a.order === b.order ? 0 : a.order - b.order))

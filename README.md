@@ -59,7 +59,7 @@ Projects are read from the `projects` collection in Cloud Firestore. In the Fire
 
 Anyone can read this collection, and browsers cannot write to it (see `firestore.rules`).
 
-If the collection is empty or unreachable, the app shows `defaultProjects` from `src/projects.ts`. Once the collection has any valid project, only Firestore projects are shown, so copy the default ones across first. For a new category, add a matching `.category-<name>` color in `src/App.css`.
+If the collection is empty, unreachable, or takes more than 8 seconds to respond, the app shows `defaultProjects` from `src/projects.ts`. Once the collection has any valid project, only Firestore projects are shown, so copy the default ones across first. For a new category, add a matching `.category-<name>` color in `src/App.css`.
 
 ## Deployment
 
@@ -72,6 +72,17 @@ npx firebase-tools deploy --only firestore,hosting
 
 **GitHub Pages:** every push to `main` builds the app and deploys it through `.github/workflows/deploy.yml`. The workflow can also be run manually from the Actions tab.
 
+## Desktop app
+
+The same app also runs as a Windows desktop app built with Electron. It needs an internet connection to load projects from Firestore, and shows `defaultProjects` when offline. Project links open in your default browser.
+
+| Command | Description |
+| --- | --- |
+| `npm run desktop` | Build and open the desktop app |
+| `npm run desktop:installer` | Build the Windows installer into `release/` |
+
+The app does not update itself: after changing the code, raise `version` in `package.json` and build a new installer. The icon is `public/icon.png`.
+
 ## Tech stack
 
-React 19, TypeScript, Vite, Tailwind CSS 4, Firebase, and Oxlint.
+React 19, TypeScript, Vite, Tailwind CSS 4, Firebase, Electron, and Oxlint.

@@ -42,10 +42,7 @@ button { cursor: pointer; }
 
 .brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 750; }
 .brand-mark {
-  width: 34px; height: 34px; border-radius: 10px;
-  display: grid; place-items: center;
-  color: #fff; background: var(--green);
-  font-family: "Ubuntu", sans-serif; font-size: 19px;
+  width: 34px; height: 34px;
 }
 
 .icon { width: 19px; height: 19px; flex: 0 0 auto; }

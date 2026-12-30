@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { defaultProjects, loadProjects } from './projects'
+import { defaultProjects, loadProjects, type Project } from './projects'
 import './App.css'
 
 const navItems = [
@@ -34,15 +34,18 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [refreshing, setRefreshing] = useState(false)
-  const [notes, setNotes] = useState(defaultProjects)
+  const [notes, setNotes] = useState<Project[] | null>(null)
 
   useEffect(() => {
     let active = true
     loadProjects()
       .then((projects) => {
-        if (active && projects.length > 0) setNotes(projects)
+        if (active) setNotes(projects.length > 0 ? projects : defaultProjects)
       })
-      .catch((error) => console.error('Could not load projects from Firestore; showing the built-in list.', error))
+      .catch((error) => {
+        console.error('Could not load projects from Firestore; showing the built-in list.', error)
+        if (active) setNotes(defaultProjects)
+      })
     return () => {
       active = false
     }
@@ -66,7 +69,7 @@ function App() {
     window.location.reload()
   }
 
-  const visibleNotes = notes.filter((note) =>
+  const visibleNotes = (notes ?? []).filter((note) =>
     `${note.title} ${note.category}`.toLowerCase().includes(search.toLowerCase()),
   )
 
@@ -83,7 +86,7 @@ function App() {
           <button className="icon-button menu-button" type="button" onClick={() => setSidebarOpen(true)} aria-label="Open sidebar">
             <Icon name="menu" />
           </button>
-          <div className="brand-mark">N</div>
+          <img className="brand-mark" src={`${import.meta.env.BASE_URL}icon.png`} alt="" />
           <span>Notely</span>
         </div>
 
@@ -112,7 +115,7 @@ function App() {
             >
               <Icon name={item.icon} />
               <span>{item.label}</span>
-              <span className="nav-count">{item.count ?? notes.length}</span>
+              <span className="nav-count">{item.count ?? notes?.length}</span>
             </button>
           ))}
 
@@ -135,7 +138,11 @@ function App() {
           </div>
         </div>
 
-        {visibleNotes.length > 0 ? (
+        {notes === null ? (
+          <div className="empty-state" role="status" aria-label="Loading projects">
+            <span className="refresh-spinner" aria-hidden="true" />
+          </div>
+        ) : visibleNotes.length > 0 ? (
           <section className="notes-grid" aria-label="Projects">
             {visibleNotes.map((note) => (
               <article className="note-card" key={note.id}>

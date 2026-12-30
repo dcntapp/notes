@@ -15,7 +15,8 @@ const app = initializeApp({
 
 export const db = getFirestore(app)
 
-if (import.meta.env.PROD) {
+// Analytics needs a web origin, so it is skipped in the desktop app (file://).
+if (import.meta.env.PROD && location.protocol.startsWith('http')) {
   isSupported()
     .then((supported) => {
       if (supported) getAnalytics(app)
