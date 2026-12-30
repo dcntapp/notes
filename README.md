@@ -2,7 +2,9 @@
 
 A small dashboard that collects our projects in one place, with links to each project's GitHub repository and live app.
 
-**Live site:** https://dcntapp.github.io/notes/
+- **Hosting URL:** https://notely-5b515.web.app
+- **GitHub Pages:** https://dcntapp.github.io/notes/
+- **Project Console:** https://console.firebase.google.com/project/notely-5b515/overview (requires project access)
 
 ## Features
 
