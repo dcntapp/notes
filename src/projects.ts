@@ -1,4 +1,4 @@
-import { collection, getDocs, type DocumentData } from 'firebase/firestore/lite'
+import { addDoc, collection, getDocs, type DocumentData } from 'firebase/firestore/lite'
 import { db } from './firebase'
 
 export type Project = {
@@ -94,4 +94,10 @@ export async function loadProjects(): Promise<Project[]> {
     .map((doc) => ({ order: Number(doc.data().order ?? Infinity), project: toProject(doc.id, doc.data()) }))
     .sort((a, b) => (a.order === b.order ? 0 : a.order - b.order))
     .flatMap(({ project }) => project ?? [])
+}
+
+export async function addProject(project: Omit<Project, 'id'>): Promise<void> {
+  const projects = collection(db, 'projects')
+  const orders = (await getDocs(projects)).docs.map((doc) => Number(doc.data().order)).filter(Number.isFinite)
+  await addDoc(projects, { ...project, order: Math.floor(Math.max(0, ...orders)) + 1 })
 }

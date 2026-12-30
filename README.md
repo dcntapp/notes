@@ -9,6 +9,7 @@ A small dashboard that collects our projects in one place, with links to each pr
 ## Features
 
 - Project cards with a category label, GitHub link, and live app link
+- **Add project** button for signed-in admins
 - Search by project title or category
 - Responsive layout with a collapsible sidebar
 - Refresh button that clears the browser cache storage and service workers, then reloads the app
@@ -48,7 +49,14 @@ Then open http://localhost:5173/notes/. The `/notes/` path comes from `base` in 
 
 ## Adding a project
 
-Projects are read from the `projects` collection in Cloud Firestore. In the Firebase console, add a document with:
+Select **Add project**, sign in, and fill in the form. New projects are stored in Cloud Firestore and go to the end of the list.
+
+To let someone add projects, in the Firebase console:
+
+1. Under **Authentication → Users**, add a user with an email and password, then copy their User UID.
+2. Under **Firestore**, add a document to the `admins` collection with that UID as the document ID. It needs no fields.
+
+To edit or remove a project, change its document in the `projects` collection in the Firebase console:
 
 | Field | Type | Example |
 | --- | --- | --- |
@@ -57,7 +65,7 @@ Projects are read from the `projects` collection in Cloud Firestore. In the Fire
 | `order` | number | `7` (position on the page) |
 | `links` | array of maps | `{ label: "GitHub", url: "https://github.com/dcntapp/my-project" }` |
 
-Anyone can read this collection, and browsers cannot write to it (see `firestore.rules`).
+Anyone can read this collection, but only admins can add to it from the app (see `firestore.rules`).
 
 If the collection is empty, unreachable, or takes more than 8 seconds to respond, the app shows `defaultProjects` from `src/projects.ts`. Once the collection has any valid project, only Firestore projects are shown, so copy the default ones across first. For a new category, add a matching `.category-<name>` color in `src/App.css`.
 
@@ -67,7 +75,7 @@ If the collection is empty, unreachable, or takes more than 8 seconds to respond
 
 ```bash
 npx firebase-tools login
-npx firebase-tools deploy --only firestore,hosting
+npx firebase-tools deploy --only auth,firestore,hosting
 ```
 
 **GitHub Pages:** every push to `main` builds the app and deploys it through `.github/workflows/deploy.yml`. The workflow can also be run manually from the Actions tab.

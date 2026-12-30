@@ -2,10 +2,27 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // The dashboard is public. Projects are edited in the Firebase console, which bypasses these rules.
+    // Anyone can create an account through the public API, so signing in is not enough:
+    // the user's UID must also exist as a document ID in `admins`, which only the console can edit.
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasOnly(['title', 'category', 'links', 'order'])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 100
+        && data.category is string && data.category.size() > 0 && data.category.size() <= 40
+        && data.links is list && data.links.size() <= 10
+        && data.order is int;
+    }
+
+    // The dashboard is public. Admins can add projects from the app; edits and
+    // deletions are made in the Firebase console, which bypasses these rules.
     match /projects/{project} {
       allow read: if true;
-      allow write: if false;
+      allow create: if isAdmin() && isValidProject(request.resource.data);
+      allow update, delete: if false;
     }
   }
 }

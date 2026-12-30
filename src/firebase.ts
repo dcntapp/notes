@@ -3,7 +3,7 @@ import { getAnalytics, isSupported } from 'firebase/analytics'
 import { getFirestore } from 'firebase/firestore/lite'
 
 // These values identify the project and are public by design; access is controlled by firestore.rules.
-const app = initializeApp({
+export const app = initializeApp({
   apiKey: 'AIzaSyASegSPcoM2YTpNDpetceHtLVODjnm8A9o',
   authDomain: 'notely-5b515.firebaseapp.com',
   projectId: 'notely-5b515',

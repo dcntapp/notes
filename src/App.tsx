@@ -1,6 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { defaultProjects, loadProjects, type Project } from './projects'
 import './App.css'
+
+// Loaded on demand so visitors who only browse do not download Firebase Auth.
+const AddProjectDialog = lazy(() => import('./AddProjectDialog'))
 
 const navItems = [
   { label: 'Projects', icon: 'grid', count: null },
@@ -35,6 +38,7 @@ function App() {
   const [search, setSearch] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const [notes, setNotes] = useState<Project[] | null>(null)
+  const [adding, setAdding] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -67,6 +71,14 @@ function App() {
     }
 
     window.location.reload()
+  }
+
+  const showAddedProject = () => {
+    setAdding(false)
+    setSearch('')
+    loadProjects()
+      .then(setNotes)
+      .catch((error) => console.error('The project was added, but the list could not be reloaded.', error))
   }
 
   const visibleNotes = (notes ?? []).filter((note) =>
@@ -136,6 +148,10 @@ function App() {
             <p className="eyebrow">Workspace</p>
             <h1>{activeNav}</h1>
           </div>
+          <button className="primary-button" type="button" onClick={() => setAdding(true)}>
+            <Icon name="plus" />
+            <span>Add project</span>
+          </button>
         </div>
 
         {notes === null ? (
@@ -171,6 +187,16 @@ function App() {
           </div>
         )}
       </main>
+
+      {adding && (
+        <Suspense fallback={null}>
+          <AddProjectDialog
+            categories={[...new Set((notes ?? []).map((note) => note.category))]}
+            onAdded={showAddedProject}
+            onClose={() => setAdding(false)}
+          />
+        </Suspense>
+      )}
 
       <footer className="app-footer">
         <span>© 2026 Notely</span>
