@@ -56,7 +56,7 @@ To give a new category its own color, add a matching `.category-<name>` rule in 
 
 ## Deployment
 
-**Firebase:** build and deploy the site and Firestore rules with:
+**Firebase:** every push to `main` builds the site and deploys it to Firebase Hosting through `.github/workflows/deploy-firebase.yml`. It needs the `FIREBASE_SERVICE_ACCOUNT_NOTELY_5B515` repository secret. Firestore rules and sign-in settings are not deployed automatically. To deploy everything by hand:
 
 ```bash
 npx firebase-tools login
