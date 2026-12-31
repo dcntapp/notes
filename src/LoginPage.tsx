@@ -4,6 +4,9 @@ import { auth } from './auth'
 import { errorMessage } from './errors'
 import { getPasswordHint, savePasswordHint } from './passwordHint'
 
+// Only one person uses this app, so their email is filled in already.
+const DEFAULT_EMAIL = 'kaushik.dalvi@dcntglobal.com'
+
 // App replaces this page with the dashboard once Firebase reports a signed-in user.
 export default function LoginPage() {
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
@@ -69,10 +72,10 @@ export default function LoginPage() {
           <button type="button" aria-pressed={signingUp} disabled={busy} onClick={() => switchTo('sign-up')}>Create account</button>
         </div>
         <form className="stacked-form" onSubmit={handleSubmit}>
-          <label>Email<input name="email" type="email" autoComplete="username" required autoFocus onChange={() => setHintMessage('')} /></label>
+          <label>Email<input name="email" type="email" autoComplete="username" defaultValue={DEFAULT_EMAIL} required onChange={() => setHintMessage('')} /></label>
           <label>
             Password
-            <input key={mode} name="password" type="password" autoComplete={signingUp ? 'new-password' : 'current-password'} minLength={signingUp ? 8 : undefined} required />
+            <input key={mode} name="password" type="password" autoComplete={signingUp ? 'new-password' : 'current-password'} minLength={signingUp ? 8 : undefined} required autoFocus />
           </label>
           {signingUp && (
             <>
