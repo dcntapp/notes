@@ -74,7 +74,7 @@ The same app also runs as a Windows desktop app built with Electron. It needs an
 | `npm run desktop` | Build and open the desktop app |
 | `npm run desktop:installer` | Build the Windows installer into `release/` |
 
-Download the installer from [Releases](https://github.com/dcntapp/notes/releases/latest). After that, the app updates itself: it checks GitHub Releases at startup and every hour, downloads new versions in the background, and installs them when it closes.
+Download the installer from [Releases](https://github.com/dcntapp/notes/releases/latest). After that, the app updates itself: it checks GitHub Releases at startup and every hour, downloads new versions in the background, and installs them when it closes. To update right away, choose **Refresh app** in the account menu.
 
 Every push to `main` that changes the app publishes a new release through `.github/workflows/release-desktop.yml`. The version is the major and minor from `package.json` plus the workflow run number, such as `1.1.7`, so there is no version to raise by hand. The icon is `public/icon.png`.
 

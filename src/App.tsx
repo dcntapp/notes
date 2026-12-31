@@ -22,7 +22,8 @@ function Dashboard({ user }: { user: User }) {
   const [pinned, setPinned] = useState(getPinnedPage)
   const [current, setCurrent] = useState(() => pages.find((page) => page.label === pinned) ?? pages[0])
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [refreshing, setRefreshing] = useState(false)
+  // The message shown while refreshing, or empty.
+  const [refreshing, setRefreshing] = useState('')
   const email = user.email ?? 'Account'
 
   // The pinned page comes first; the others keep their order.
@@ -36,8 +37,20 @@ function Dashboard({ user }: { user: User }) {
 
   const refreshApp = async () => {
     if (refreshing) return
-    setRefreshing(true)
-    await new Promise((resolve) => window.setTimeout(resolve, 1000))
+    if (window.notelyDesktop) {
+      setRefreshing('Checking for a new version…')
+      const result = await window.notelyDesktop
+        .update((percent) => setRefreshing(`Downloading the new version… ${percent}%`))
+        .catch(() => 'failed' as const)
+      if (result === 'installing') {
+        setRefreshing('Installing. Notely will restart…')
+        return
+      }
+      setRefreshing(result === 'latest' ? 'You have the latest version. Refreshing…' : 'Could not update. Refreshing…')
+    } else {
+      setRefreshing('Refreshing…')
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 1500))
 
     if ('caches' in window) {
       const cacheNames = await caches.keys()
@@ -55,9 +68,9 @@ function Dashboard({ user }: { user: User }) {
   return (
     <div className="app-shell">
       {refreshing && (
-        <div className="refresh-overlay" role="status" aria-live="polite" aria-label="Refreshing app">
+        <div className="refresh-overlay" role="status" aria-live="polite">
           <span className="refresh-spinner" aria-hidden="true" />
-          <span>Refreshing…</span>
+          <span>{refreshing}</span>
         </div>
       )}
 

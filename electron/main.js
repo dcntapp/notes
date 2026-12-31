@@ -1,6 +1,6 @@
 import path from 'node:path'
-import { app, BrowserWindow, Menu, shell } from 'electron'
-import { startAutoUpdates } from './updater.js'
+import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron'
+import { startAutoUpdates, updateNow } from './updater.js'
 
 const dist = path.join(import.meta.dirname, '..', 'dist-desktop')
 let mainWindow = null
@@ -18,7 +18,12 @@ function createWindow() {
     title: 'Notely',
     icon: path.join(dist, 'icon.png'),
     backgroundColor: '#fafbff',
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      preload: path.join(import.meta.dirname, 'preload.cjs'),
+    },
   })
   mainWindow.on('closed', () => {
     mainWindow = null
@@ -50,6 +55,10 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     app.setAppUserModelId('com.dcntapp.notely')
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
+    // "Refresh app" in the account menu
+    ipcMain.handle('update-app', (event) => updateNow((percent) => {
+      if (!event.sender.isDestroyed()) event.sender.send('update-progress', percent)
+    }))
     createWindow()
     startAutoUpdates(() => mainWindow)
     app.on('activate', () => {
