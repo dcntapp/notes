@@ -1,6 +1,10 @@
 import { FirebaseError } from 'firebase/app'
 
+// An error whose message is written for the person using the app.
+export class UserError extends Error {}
+
 export function errorMessage(error: unknown): string {
+  if (error instanceof UserError) return error.message
   switch (error instanceof FirebaseError ? error.code : '') {
     case 'auth/invalid-credential':
     case 'auth/user-not-found':

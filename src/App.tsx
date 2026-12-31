@@ -4,12 +4,14 @@ import { auth } from './auth'
 import LoginPage from './LoginPage'
 import NotesPage from './NotesPage'
 import ProjectsPage from './ProjectsPage'
+import PunchingPage from './PunchingPage'
 import { Icon, Menu, type IconName } from './ui'
 import './App.css'
 
 const pages: { label: string; icon: IconName; Page: typeof NotesPage }[] = [
   { label: 'My Notes', icon: 'note', Page: NotesPage },
   { label: 'Projects', icon: 'grid', Page: ProjectsPage },
+  { label: 'Punching', icon: 'clock', Page: PunchingPage },
 ]
 
 function Dashboard({ user }: { user: User }) {

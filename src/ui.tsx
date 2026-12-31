@@ -4,6 +4,7 @@ const paths = {
   home: <><path d="m3 11 9-8 9 8" /><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5M10 21v-6h4v6" /></>,
   grid: <><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></>,
   note: <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z" /><path d="M14 3v6h6M8 13h8M8 17h5" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
@@ -61,7 +62,7 @@ export function Menu({ className, label, trigger, onClose, children }: MenuProps
   )
 }
 
-type PageHeadingProps = { icon: IconName; title: string; subtitle: string; action: string; onAction: () => void }
+type PageHeadingProps = { icon: IconName; title: string; subtitle: string; action?: string; onAction?: () => void }
 
 export function PageHeading({ icon, title, subtitle, action, onAction }: PageHeadingProps) {
   return (
@@ -71,10 +72,12 @@ export function PageHeading({ icon, title, subtitle, action, onAction }: PageHea
         <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
-      <button className="primary-button" type="button" onClick={onAction}>
-        <Icon name="plus" />
-        <span>{action}</span>
-      </button>
+      {action && (
+        <button className="primary-button" type="button" onClick={onAction}>
+          <Icon name="plus" />
+          <span>{action}</span>
+        </button>
+      )}
     </div>
   )
 }

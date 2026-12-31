@@ -11,6 +11,7 @@ A small dashboard that collects our projects in one place, with links to each pr
 - Project cards with a category label, GitHub link, and live app link
 - Sign-in page that must be passed to open the dashboard, with an optional password hint saved only on the device
 - Add, edit, and delete your own projects
+- **Punching** page for attendance: automatic and manual punch in/out, a live timer towards 8 h 30 min, and a history with every correction and its reason (`users/{uid}/punches/{date}`)
 - Search by project title or category
 - **My notes** page for private tasks and personal notes, stored per user in Firestore under `users/{uid}/notes`
 - Responsive layout with a collapsible sidebar
@@ -73,7 +74,9 @@ The same app also runs as a Windows desktop app built with Electron. It needs an
 | `npm run desktop` | Build and open the desktop app |
 | `npm run desktop:installer` | Build the Windows installer into `release/` |
 
-The app does not update itself: after changing the code, raise `version` in `package.json` and build a new installer. The icon is `public/icon.png`.
+Download the installer from [Releases](https://github.com/dcntapp/notes/releases/latest). After that, the app updates itself: it checks GitHub Releases at startup and every four hours, downloads new versions in the background, and installs them when it closes.
+
+Every push to `main` that changes the app publishes a new release through `.github/workflows/release-desktop.yml`. The version is the major and minor from `package.json` plus the workflow run number, such as `1.1.7`, so there is no version to raise by hand. The icon is `public/icon.png`.
 
 ## Tech stack
 
