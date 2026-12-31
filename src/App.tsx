@@ -100,6 +100,7 @@ function Dashboard({ user }: { user: User }) {
             </div>
           ))}
         </nav>
+        {desktopVersion && <p className="app-version">Version {desktopVersion}</p>}
       </aside>
 
       <header className="app-header">
@@ -113,7 +114,6 @@ function Dashboard({ user }: { user: User }) {
           <Icon name="chevron" />
           <strong>{current.label}</strong>
         </div>
-        {desktopVersion && <span className="app-version" title="Installed version">v{desktopVersion}</span>}
         <Menu
           className="account"
           label={`Account menu for ${email}`}
