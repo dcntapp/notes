@@ -10,13 +10,11 @@ A small dashboard that collects our projects in one place, with links to each pr
 
 - Project cards with a category label, GitHub link, and live app link
 - Sign-in page that must be passed to open the dashboard, with an optional password hint saved only on the device
-- Add and delete your own projects
+- Add, edit, and delete your own projects
 - Search by project title or category
 - **My notes** page for private tasks and personal notes, stored per user in Firestore under `users/{uid}/notes`
 - Responsive layout with a collapsible sidebar
 - Refresh button that clears the browser cache storage and service workers, then reloads the app
-
-The sidebar sections (Favorites, Shared, Trash, and Collections), the `⌘ K` hint, and the Help and Privacy links are placeholders for now. Sidebar counts are hardcoded.
 
 ## Projects
 

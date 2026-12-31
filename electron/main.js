@@ -16,7 +16,7 @@ function createWindow() {
     minHeight: 500,
     title: 'Notely',
     icon: path.join(dist, 'icon.png'),
-    backgroundColor: '#f7f8f5',
+    backgroundColor: '#fafbff',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   })
   mainWindow.on('closed', () => {

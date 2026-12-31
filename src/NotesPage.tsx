@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { errorMessage } from './errors'
 import NoteDialog from './NoteDialog'
 import { loadNotes, updateNote, type Note } from './notes'
+import { PageHeading, SearchPanel } from './ui'
 
-export default function NotesPage({ uid, search }: { uid: string; search: string }) {
+export default function NotesPage({ uid }: { uid: string }) {
   const [notes, setNotes] = useState<Note[] | null>(null)
+  const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<Note | 'new' | null>(null)
   const [error, setError] = useState('')
 
@@ -47,15 +49,7 @@ export default function NotesPage({ uid, search }: { uid: string; search: string
 
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">Personal workspace</p>
-          <h1>My notes</h1>
-        </div>
-        <button className="primary-button" type="button" onClick={() => setEditing('new')}>
-          <span aria-hidden="true">+</span> New note
-        </button>
-      </div>
+      <PageHeading icon="note" title="My Notes" subtitle="Your private tasks and personal notes." action="New note" onAction={() => setEditing('new')} />
 
       {error && (
         <p className="page-error" role="alert">
@@ -69,32 +63,36 @@ export default function NotesPage({ uid, search }: { uid: string; search: string
             <span className="refresh-spinner" aria-hidden="true" />
           </div>
         )
-      ) : visible.length > 0 ? (
-        <section className="notes-grid" aria-label="My notes">
-          {visible.map((note) => (
-            <article className={`note-card ${note.done ? 'note-done' : ''}`} key={note.id}>
-              <div className="note-card-top">
-                <span className={`category ${note.type === 'task' ? 'category-work' : 'category-personal'}`}>
-                  {note.type === 'task' ? 'Task' : 'Personal'}
-                </span>
-                <button className="link-button" type="button" aria-label={`Edit ${note.title}`} onClick={() => setEditing(note)}>Edit</button>
-              </div>
-              <h2>{note.title}</h2>
-              {note.body && <p className="note-body">{note.body}</p>}
-              <div className="note-footer">
-                {note.type === 'task' && (
-                  <label><input type="checkbox" checked={note.done} onChange={() => void toggleDone(note)} />Done</label>
-                )}
-                <time dateTime={note.updatedAt.toISOString()}>{note.updatedAt.toLocaleDateString(undefined, { dateStyle: 'medium' })}</time>
-              </div>
-            </article>
-          ))}
-        </section>
       ) : (
-        <div className="empty-state">
-          <h2>{notes.length === 0 ? 'No notes yet' : 'No notes found'}</h2>
-          <p>{notes.length === 0 ? 'Add a task or a personal note to get started.' : 'Try a different search term.'}</p>
-        </div>
+        <SearchPanel label="Search notes" placeholder="Search titles and details…" value={search} onChange={setSearch} count={`${visible.length} of ${notes.length} notes`}>
+          {visible.length > 0 ? (
+            <div className="notes-grid">
+              {visible.map((note) => (
+                <article className={`note-card ${note.done ? 'note-done' : ''}`} key={note.id}>
+                  <div className="note-card-top">
+                    <span className={`category ${note.type === 'task' ? 'category-work' : 'category-personal'}`}>
+                      {note.type === 'task' ? 'Task' : 'Personal'}
+                    </span>
+                    <button className="link-button" type="button" aria-label={`Edit ${note.title}`} onClick={() => setEditing(note)}>Edit</button>
+                  </div>
+                  <h2>{note.title}</h2>
+                  {note.body && <p className="note-body">{note.body}</p>}
+                  <div className="note-footer">
+                    {note.type === 'task' && (
+                      <label><input type="checkbox" checked={note.done} onChange={() => void toggleDone(note)} />Done</label>
+                    )}
+                    <time dateTime={note.updatedAt.toISOString()}>{note.updatedAt.toLocaleDateString(undefined, { dateStyle: 'medium' })}</time>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="empty-state">
+              <h2>{notes.length === 0 ? 'No notes yet' : 'No notes found'}</h2>
+              <p>{notes.length === 0 ? 'Add a task or a personal note to get started.' : 'Try a different search term.'}</p>
+            </div>
+          )}
+        </SearchPanel>
       )}
 
       {editing && (

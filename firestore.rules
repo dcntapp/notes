@@ -34,7 +34,7 @@ service cloud.firestore {
 
     match /users/{uid}/projects/{project} {
       allow read, delete: if isOwner(uid);
-      allow create: if isOwner(uid) && isValidProject(request.resource.data);
+      allow create, update: if isOwner(uid) && isValidProject(request.resource.data);
     }
   }
 }

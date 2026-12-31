@@ -1,4 +1,4 @@
-import { addDoc, collection, deleteDoc, doc, getDocs, type DocumentData } from 'firebase/firestore/lite'
+import { addDoc, collection, deleteDoc, doc, getDocs, updateDoc, type DocumentData } from 'firebase/firestore/lite'
 import { db } from './firebase'
 
 export type Project = {
@@ -45,6 +45,10 @@ export async function addProject(uid: string, project: Omit<Project, 'id'>): Pro
   const projects = projectsOf(uid)
   const orders = (await getDocs(projects)).docs.map((doc) => Number(doc.data().order)).filter(Number.isFinite)
   await addDoc(projects, { ...project, order: Math.floor(Math.max(0, ...orders)) + 1 })
+}
+
+export async function updateProject(uid: string, { id, ...changes }: Project): Promise<void> {
+  await updateDoc(doc(projectsOf(uid), id), changes)
 }
 
 export async function deleteProject(uid: string, id: string): Promise<void> {
