@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { app, BrowserWindow, Menu, shell } from 'electron'
+import { startAutoUpdates } from './updater.js'
 
 const dist = path.join(import.meta.dirname, '..', 'dist-desktop')
 let mainWindow = null
@@ -50,6 +51,7 @@ if (!app.requestSingleInstanceLock()) {
     app.setAppUserModelId('com.dcntapp.notely')
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
     createWindow()
+    startAutoUpdates(() => mainWindow)
     app.on('activate', () => {
       if (!mainWindow) createWindow()
     })

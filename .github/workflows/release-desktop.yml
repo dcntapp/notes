@@ -1,0 +1,49 @@
+name: Release desktop app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - electron/**
+      - public/**
+      - index.html
+      - package.json
+      - package-lock.json
+      - vite.config.ts
+      - .github/workflows/release-desktop.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-desktop
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Major and minor come from package.json; the run number makes every release newer than the last.
+      - name: Set version
+        run: |
+          base=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")
+          version="$base.${{ github.run_number }}"
+          npm version "$version" --no-git-tag-version --allow-same-version
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: npm run build:desktop
+      # Uploads to a draft, so apps never see a release with files missing.
+      - run: npx electron-builder --win --publish always
+      - name: Publish release
+        run: gh release edit "v$VERSION" --draft=false --latest --target "$GITHUB_SHA"
