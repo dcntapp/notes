@@ -43,7 +43,19 @@ jobs:
           npm version "$version" --no-git-tag-version --allow-same-version
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - run: npm run build:desktop
-      # Uploads to a draft, so apps never see a release with files missing.
+      # electron-builder uploads files in parallel and can create one draft per file if none exists yet,
+      # which splits a release in two. Creating the draft first makes every upload use the same one.
+      - name: Create draft release
+        run: gh release view "v$VERSION" || gh release create "v$VERSION" --draft --title "$VERSION" --notes "" --target "$GITHUB_SHA"
+      # Uploads to the draft, so apps never see a release with files missing.
       - run: npx electron-builder --win --publish always
+      # Installed apps cannot update from a release without these files.
+      - name: Check release files
+        run: |
+          assets=$(gh release view "v$VERSION" --json assets --jq '.assets[].name')
+          echo "$assets"
+          for file in latest.yml "Notely-Setup-$VERSION.exe"; do
+            grep -qxF "$file" <<< "$assets" || { echo "::error::$file is missing from the release"; exit 1; }
+          done
       - name: Publish release
         run: gh release edit "v$VERSION" --draft=false --latest --target "$GITHUB_SHA"

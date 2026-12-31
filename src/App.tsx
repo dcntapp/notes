@@ -15,6 +15,9 @@ const pages: { label: string; icon: IconName; Page: typeof NotesPage }[] = [
   { label: 'Punching', icon: 'clock', Page: PunchingPage },
 ]
 
+// Only the desktop app (file://) has numbered releases; the website is always the latest build.
+const desktopVersion = location.protocol === 'file:' ? __APP_VERSION__ : null
+
 function Dashboard({ user }: { user: User }) {
   const [pinned, setPinned] = useState(getPinnedPage)
   const [current, setCurrent] = useState(() => pages.find((page) => page.label === pinned) ?? pages[0])
@@ -107,6 +110,7 @@ function Dashboard({ user }: { user: User }) {
           <Icon name="chevron" />
           <strong>{current.label}</strong>
         </div>
+        {desktopVersion && <span className="app-version" title="Installed version">v{desktopVersion}</span>}
         <Menu
           className="account"
           label={`Account menu for ${email}`}
