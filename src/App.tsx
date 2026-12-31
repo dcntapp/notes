@@ -25,6 +25,9 @@ function Dashboard({ user }: { user: User }) {
   const [refreshing, setRefreshing] = useState(false)
   const email = user.email ?? 'Account'
 
+  // The pinned page comes first; the others keep their order.
+  const sidebarPages = [...pages].sort((a, b) => Number(b.label === pinned) - Number(a.label === pinned))
+
   const togglePin = (label: string) => {
     const next = pinned === label ? null : label
     setPinned(next)
@@ -70,7 +73,7 @@ function Dashboard({ user }: { user: User }) {
         </div>
         <nav aria-label="Main navigation">
           <p className="nav-heading">Workspace</p>
-          {pages.map((page) => (
+          {sidebarPages.map((page) => (
             <div className={`nav-row ${current === page ? 'active' : ''}`} key={page.label}>
               <button
                 className="nav-item"
