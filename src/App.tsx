@@ -3,6 +3,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import { auth } from './auth'
 import LoginPage from './LoginPage'
 import NotesPage from './NotesPage'
+import { getPinnedPage, savePinnedPage } from './pinnedPage'
 import ProjectsPage from './ProjectsPage'
 import PunchingPage from './PunchingPage'
 import { Icon, Menu, type IconName } from './ui'
@@ -15,10 +16,17 @@ const pages: { label: string; icon: IconName; Page: typeof NotesPage }[] = [
 ]
 
 function Dashboard({ user }: { user: User }) {
-  const [current, setCurrent] = useState(pages[0])
+  const [pinned, setPinned] = useState(getPinnedPage)
+  const [current, setCurrent] = useState(() => pages.find((page) => page.label === pinned) ?? pages[0])
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const email = user.email ?? 'Account'
+
+  const togglePin = (label: string) => {
+    const next = pinned === label ? null : label
+    setPinned(next)
+    savePinnedPage(next)
+  }
 
   const refreshApp = async () => {
     if (refreshing) return
@@ -60,19 +68,30 @@ function Dashboard({ user }: { user: User }) {
         <nav aria-label="Main navigation">
           <p className="nav-heading">Workspace</p>
           {pages.map((page) => (
-            <button
-              className={`nav-item ${current === page ? 'active' : ''}`}
-              type="button"
-              key={page.label}
-              aria-current={current === page ? 'page' : undefined}
-              onClick={() => {
-                setCurrent(page)
-                setSidebarOpen(false)
-              }}
-            >
-              <Icon name={page.icon} />
-              <span>{page.label}</span>
-            </button>
+            <div className={`nav-row ${current === page ? 'active' : ''}`} key={page.label}>
+              <button
+                className="nav-item"
+                type="button"
+                aria-current={current === page ? 'page' : undefined}
+                onClick={() => {
+                  setCurrent(page)
+                  setSidebarOpen(false)
+                }}
+              >
+                <Icon name={page.icon} />
+                <span>{page.label}</span>
+              </button>
+              <button
+                className="pin-button"
+                type="button"
+                aria-pressed={pinned === page.label}
+                aria-label={`Open ${page.label} when the app starts`}
+                title={pinned === page.label ? 'Unpin' : 'Pin to open when the app starts'}
+                onClick={() => togglePin(page.label)}
+              >
+                <Icon name="pin" />
+              </button>
+            </div>
           ))}
         </nav>
       </aside>

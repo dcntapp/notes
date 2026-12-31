@@ -135,13 +135,13 @@ export default function PunchingPage({ uid }: { uid: string }) {
                       const rowStatus = statusOf(punch, now)
                       return (
                         <tr key={punch.date}>
-                          <td>{formatDate(punch.date)}</td>
-                          <td>{timeOn(punch.date, punch.punchIn)}</td>
-                          <td>{punch.punchOut ? timeOn(punch.date, punch.punchOut) : rowStatus === 'Working' ? '–' : 'Missing'}</td>
-                          <td>{total === null ? '–' : formatHours(total)}</td>
-                          <td>{total === null ? '–' : formatRemaining(Math.max(0, TARGET_MS - total))}</td>
-                          <td><span className={`punch-status tone-${rowStatus === 'Working' ? 'pending' : rowStatus.toLowerCase()}`}>{rowStatus}</span></td>
-                          <td>{entryType(punch)}</td>
+                          <td data-label="Date">{formatDate(punch.date)}</td>
+                          <td data-label="Punch In">{timeOn(punch.date, punch.punchIn)}</td>
+                          <td data-label="Punch Out">{punch.punchOut ? timeOn(punch.date, punch.punchOut) : rowStatus === 'Working' ? '–' : 'Missing'}</td>
+                          <td data-label="Total Hours">{total === null ? '–' : formatHours(total)}</td>
+                          <td data-label="Remaining">{total === null ? '–' : formatRemaining(Math.max(0, TARGET_MS - total))}</td>
+                          <td data-label="Status"><span className={`punch-status tone-${rowStatus === 'Working' ? 'pending' : rowStatus.toLowerCase()}`}>{rowStatus}</span></td>
+                          <td data-label="Entry Type">{entryType(punch)}</td>
                           <td className="punch-row-actions">
                             <button className="link-button" type="button" aria-label={`View ${formatDate(punch.date)}`} onClick={() => setViewing(punch)}>View</button>
                             <button className="link-button" type="button" aria-label={`Edit ${formatDate(punch.date)}`} onClick={() => setForm({ mode: 'edit', punch })}>Edit</button>
