@@ -12,6 +12,7 @@ A small dashboard that collects our projects in one place, with links to each pr
 - Sign-in page that must be passed to open the dashboard, with an optional password hint saved only on the device
 - Add, edit, and delete your own projects
 - **Punching** page for attendance: automatic and manual punch in/out, a live timer towards 8 h 30 min, and a history with every correction and its reason (`users/{uid}/punches/{date}`)
+- **Manage** page for usernames and passwords of internal applications, encrypted in the browser (AES-256-GCM, with a key derived from a master password by PBKDF2) before they reach Firestore. A forgotten master password cannot be recovered.
 - Search by project title or category
 - **My notes** page for private tasks and personal notes, stored per user in Firestore under `users/{uid}/notes`
 - Responsive layout with a collapsible sidebar

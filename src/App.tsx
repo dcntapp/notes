@@ -2,17 +2,20 @@ import { useEffect, useState } from 'react'
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import { auth } from './auth'
 import LoginPage from './LoginPage'
+import ManagePage from './ManagePage'
 import NotesPage from './NotesPage'
 import { getPinnedPage, savePinnedPage } from './pinnedPage'
 import ProjectsPage from './ProjectsPage'
 import PunchingPage from './PunchingPage'
 import { Icon, Menu, type IconName } from './ui'
+import { lockVault } from './vault'
 import './App.css'
 
 const pages: { label: string; icon: IconName; Page: typeof NotesPage }[] = [
   { label: 'My Notes', icon: 'note', Page: NotesPage },
   { label: 'Projects', icon: 'grid', Page: ProjectsPage },
   { label: 'Punching', icon: 'clock', Page: PunchingPage },
+  { label: 'Manage', icon: 'key', Page: ManagePage },
 ]
 
 // Only the desktop app (file://) has numbered releases; the website is always the latest build.
@@ -25,6 +28,9 @@ function Dashboard({ user }: { user: User }) {
   // The message shown while refreshing, or empty.
   const [refreshing, setRefreshing] = useState('')
   const email = user.email ?? 'Account'
+
+  // Signing out must not leave saved logins unlocked.
+  useEffect(() => lockVault, [])
 
   // The pinned page comes first; the others keep their order.
   const sidebarPages = [...pages].sort((a, b) => Number(b.label === pinned) - Number(a.label === pinned))

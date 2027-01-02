@@ -303,3 +303,12 @@ button, summary { cursor: pointer; }
   .punch-row-actions .link-button { flex: 1; }
   .punch-row-actions .link-button + .link-button { margin-left: 0; }
 }
+
+/* Manage */
+.vault-card { width: min(460px, 100%); display: grid; gap: 16px; margin: 0 auto; padding: 24px; }
+.vault-card h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.stacked-form .vault-warning { padding: 10px 12px; border: 1px solid #fed7aa; border-radius: 11px; background: #fff7ed; color: #9a3412; font-size: 13px; }
+.vault-password code { display: inline-block; min-width: 90px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.vault-password .link-button { margin-left: 12px; }
+.vault-delete { color: var(--danger); }
+.vault-lock { margin: 12px 0 0; color: var(--muted); font-size: 12.5px; }

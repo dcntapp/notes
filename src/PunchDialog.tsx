@@ -1,24 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
+import { closeDialog } from './closeDialog'
+import { Dialog } from './Dialog'
 import { errorMessage } from './errors'
 import { formatDate, formatDateTime } from './format'
 import { addManualPunch, correctPunch, dayOf, validateTimes, type Punch, type PunchChange } from './punches'
-
-function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    if (ref.current && !ref.current.open) ref.current.showModal()
-  }, [])
-
-  return (
-    <dialog className="project-dialog" ref={ref} onClose={onClose} aria-labelledby="punch-dialog-title">
-      <h2 id="punch-dialog-title">{title}</h2>
-      {children}
-    </dialog>
-  )
-}
-
-const closeDialog = (event: MouseEvent<HTMLButtonElement>) => event.currentTarget.closest('dialog')?.close()
 
 // Value for <input type="datetime-local">, in local time.
 const toInput = (time: Date | null) => {

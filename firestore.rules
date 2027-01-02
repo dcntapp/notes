@@ -72,6 +72,28 @@ service cloud.firestore {
         && isPunchChange(request.resource.data, resource.data);
     }
 
+    // Saved logins. Everything here is encrypted in the browser with the user's master password.
+    // The vault key cannot be replaced, because that would make existing logins unreadable.
+    match /users/{uid}/vault/main {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['salt', 'iterations', 'iv', 'data', 'createdAt'])
+        && request.resource.data.salt is string && request.resource.data.salt.size() == 24
+        && request.resource.data.iterations is int && request.resource.data.iterations >= 600000
+        && request.resource.data.iv is string && request.resource.data.iv.size() == 16
+        && request.resource.data.data is string && request.resource.data.data.size() == 64
+        && request.resource.data.createdAt == request.time;
+    }
+
+    match /users/{uid}/logins/{login} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['iv', 'data', 'updatedAt'])
+        && request.resource.data.iv is string && request.resource.data.iv.size() == 16
+        && request.resource.data.data is string && request.resource.data.data.size() <= 10000
+        && request.resource.data.updatedAt == request.time;
+    }
+
     match /users/{uid}/notes/{note} {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid) && isValidNote(request.resource.data);
