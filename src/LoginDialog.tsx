@@ -5,7 +5,7 @@ import { errorMessage } from './errors'
 import { dayOf } from './punches'
 import { saveLogin, type Login } from './vault'
 
-export default function LoginDialog({ uid, login, onSaved, onClose }: { uid: string; login: Login | null; onSaved: () => void; onClose: () => void }) {
+export default function LoginDialog({ uid, login, onSaved, onClose }: { uid: string; login: Login; onSaved: () => void; onClose: () => void }) {
   const [today] = useState(() => dayOf(new Date()))
   const [visible, setVisible] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -24,7 +24,7 @@ export default function LoginDialog({ uid, login, onSaved, onClose }: { uid: str
       : !username ? 'Enter the username.'
       : !password ? 'Enter the password.'
       : !date ? 'Enter a valid date.'
-      : login && date < login.created ? 'The updated date cannot be earlier than the created date.'
+      : date < login.created ? 'The updated date cannot be earlier than the created date.'
       : ''
     if (problem) {
       setError(problem)
@@ -33,8 +33,8 @@ export default function LoginDialog({ uid, login, onSaved, onClose }: { uid: str
     setBusy(true)
     setError('')
     try {
-      await saveLogin(uid, login?.id ?? null, {
-        app, username, password, created: login?.created ?? date, updated: login ? date : '',
+      await saveLogin(uid, login.id, {
+        app, username, password, created: login.created, updated: date,
       })
       onSaved()
     } catch (reason) {
@@ -45,13 +45,13 @@ export default function LoginDialog({ uid, login, onSaved, onClose }: { uid: str
   }
 
   return (
-    <Dialog title={login ? 'Edit login' : 'Add login'} onClose={onClose}>
+    <Dialog title="Edit login" onClose={onClose}>
       <form className="stacked-form" onSubmit={handleSubmit} autoComplete="off" noValidate>
-        <label>Application<input name="app" maxLength={100} defaultValue={login?.app} autoFocus /></label>
-        <label>Username<input name="account" maxLength={200} defaultValue={login?.username} autoComplete="off" autoCapitalize="none" spellCheck={false} /></label>
-        <label>Password<input name="secret" type={visible ? 'text' : 'password'} maxLength={500} defaultValue={login?.password} autoComplete="new-password" autoCapitalize="none" spellCheck={false} /></label>
+        <label>Application<input name="app" maxLength={100} defaultValue={login.app} autoFocus /></label>
+        <label>Username<input name="account" maxLength={200} defaultValue={login.username} autoComplete="off" autoCapitalize="none" spellCheck={false} /></label>
+        <label>Password<input name="secret" type={visible ? 'text' : 'password'} maxLength={500} defaultValue={login.password} autoComplete="new-password" autoCapitalize="none" spellCheck={false} /></label>
         <button className="link-button" type="button" onClick={() => setVisible(!visible)}>{visible ? 'Hide password' : 'Show password'}</button>
-        <label>{login ? 'Updated on' : 'Created on'}<input name="date" type="date" defaultValue={today} /></label>
+        <label>Updated on<input name="date" type="date" defaultValue={today} /></label>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="form-actions">
           <button className="secondary-button" type="button" onClick={closeDialog}>Cancel</button>

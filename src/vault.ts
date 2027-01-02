@@ -104,6 +104,8 @@ export async function unlockVault(uid: string, password: string) {
   openSession(uid, await dataKey(key))
 }
 
+export const sortLogins = (logins: Login[]) => [...logins].sort((a, b) => a.app.localeCompare(b.app))
+
 export async function loadLogins(uid: string): Promise<{ logins: Login[]; unreadable: number }> {
   const key = currentKey(uid)
   const snapshot = await getDocs(loginsOf(uid))
@@ -114,13 +116,14 @@ export async function loadLogins(uid: string): Promise<{ logins: Login[]; unread
     }),
   )
   const logins = results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []))
-  return { logins: logins.sort((a, b) => a.app.localeCompare(b.app)), unreadable: results.length - logins.length }
+  return { logins: sortLogins(logins), unreadable: results.length - logins.length }
 }
 
 export async function saveLogin(uid: string, id: string | null, content: LoginContent) {
   const ref = id ? doc(loginsOf(uid), id) : doc(loginsOf(uid))
   const sealed = await encrypt(currentKey(uid), `${uid}/${ref.id}`, utf8(JSON.stringify(content)))
   await setDoc(ref, { ...sealed, updatedAt: serverTimestamp() })
+  return ref.id
 }
 
 export const deleteLogin = (uid: string, id: string) => deleteDoc(doc(loginsOf(uid), id))

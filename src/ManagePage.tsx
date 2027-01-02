@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { errorMessage } from './errors'
 import { formatDate } from './format'
 import LoginDialog from './LoginDialog'
+import LoginQuickAdd from './LoginQuickAdd'
 import { PageHeading, SearchPanel } from './ui'
 import {
-  createVault, deleteLogin, eraseVault, isUnlocked, keepUnlocked, loadLogins, lockVault, unlockVault, vaultExists, watchLock, type Login,
+  createVault, deleteLogin, eraseVault, isUnlocked, keepUnlocked, loadLogins, lockVault, sortLogins, unlockVault, vaultExists, watchLock, type Login,
 } from './vault'
 
 const MIN_MASTER_LENGTH = 10
@@ -76,7 +77,7 @@ export default function ManagePage({ uid }: { uid: string }) {
   const [shown, setShown] = useState('')
   const [copied, setCopied] = useState('')
   const [confirmingDelete, setConfirmingDelete] = useState('')
-  const [editing, setEditing] = useState<Login | 'new' | null>(null)
+  const [editing, setEditing] = useState<Login | null>(null)
   const [error, setError] = useState('')
 
   const fail = useCallback((reason: unknown) => {
@@ -154,8 +155,6 @@ export default function ManagePage({ uid }: { uid: string }) {
         icon="key"
         title="Manage"
         subtitle="Usernames and passwords for your internal applications."
-        action={state === 'open' ? 'Add login' : undefined}
-        onAction={() => setEditing('new')}
       />
 
       {error && (
@@ -177,6 +176,15 @@ export default function ManagePage({ uid }: { uid: string }) {
       {state === 'open' && logins && (
         <>
           {unreadable > 0 && <p className="page-error" role="alert">{unreadable} saved {unreadable === 1 ? 'login' : 'logins'} could not be decrypted.</p>}
+          <LoginQuickAdd
+            uid={uid}
+            logins={logins}
+            onSaved={(login) => {
+              // Added here instead of reloading the whole list after every save.
+              setLogins((current) => current && sortLogins([...current, login]))
+              setSearch('')
+            }}
+          />
           <SearchPanel label="Search logins" placeholder="Search by application or username…" value={search} onChange={setSearch} count={`${visible.length} of ${logins.length} logins`}>
             {visible.length > 0 ? (
               <div className="table-scroll">
@@ -208,7 +216,7 @@ export default function ManagePage({ uid }: { uid: string }) {
             ) : (
               <div className="empty-state">
                 <h2>{logins.length === 0 ? 'No logins yet' : 'No logins found'}</h2>
-                <p>{logins.length === 0 ? 'Select Add login to save your first one.' : 'Try a different search term.'}</p>
+                <p>{logins.length === 0 ? 'Enter your first application above.' : 'Try a different search term.'}</p>
               </div>
             )}
           </SearchPanel>
@@ -221,7 +229,7 @@ export default function ManagePage({ uid }: { uid: string }) {
       {editing && (
         <LoginDialog
           uid={uid}
-          login={editing === 'new' ? null : editing}
+          login={editing}
           onSaved={() => {
             setEditing(null)
             void refresh()
